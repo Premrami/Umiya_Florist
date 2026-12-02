@@ -190,15 +190,7 @@ export function Admin({ module, profile }: { module: string; profile: Row }) {
       previous?.focus();
     };
   }, [mobile]);
-  const dockModules = [
-    'dashboard',
-    'inquiries',
-    'clients',
-    'cms',
-    'catalog',
-    'deliveries',
-    'marketing',
-  ]
+  const dockModules = ['dashboard', 'inquiries', 'clients', 'cms', 'deliveries']
     .filter((item) => !specs[item] || can(profile.role, specs[item].permission))
     .slice(0, 3);
   const [galleryUpload, setGalleryUpload] = useState(false);
@@ -282,6 +274,9 @@ export function Admin({ module, profile }: { module: string; profile: Row }) {
       setNotice('Saved successfully.');
       if (name === 'delete_section') setNotice('Section deleted successfully.');
       if (name === 'delete_inquiry') setNotice('Inquiry deleted successfully.');
+      if (name === 'delete_faq') setNotice('FAQ deleted successfully.');
+      if (name === 'delete_portfolio') setNotice('Portfolio project deleted successfully.');
+      if (name === 'delete_testimonial') setNotice('Testimonial deleted successfully.');
       if (name === 'share') setShare(r.data);
       if (name === 'link') setNotice('Payment link created: ' + r.data.url);
       await load();
@@ -398,6 +393,27 @@ export function Admin({ module, profile }: { module: string; profile: Row }) {
           className="delete-section"
           onClick={() => setAction({ name: 'delete_inquiry', row })}
         >
+          Delete
+        </button>
+      )}
+      {module === 'testimonials' && can(profile.role, 'content') && (
+        <button
+          className="delete-section"
+          onClick={() => setAction({ name: 'delete_testimonial', row })}
+        >
+          Delete
+        </button>
+      )}
+      {module === 'portfolio' && can(profile.role, 'content') && (
+        <button
+          className="delete-section"
+          onClick={() => setAction({ name: 'delete_portfolio', row })}
+        >
+          Delete
+        </button>
+      )}
+      {module === 'faqs' && can(profile.role, 'content') && (
+        <button className="delete-section" onClick={() => setAction({ name: 'delete_faq', row })}>
           Delete
         </button>
       )}
@@ -538,6 +554,7 @@ export function Admin({ module, profile }: { module: string; profile: Row }) {
         <nav aria-label="Studio sections">
           {modules.map((m, i) => {
             if (
+              ['catalog', 'social', 'marketing'].includes(m) ||
               (specs[m] && !can(profile.role, specs[m].permission)) ||
               (m === 'reports' && !can(profile.role, 'finance'))
             )
@@ -911,7 +928,10 @@ export function Admin({ module, profile }: { module: string; profile: Row }) {
               {module === 'inquiries' && can(profile.role, 'owner') && <InquiryAlertPanel />}
               {module === 'events' && <EventCalendar onOpen={(row) => showDetail(row)} />}
               {module === 'staff' && (
-                <button className="admin-btn" onClick={() => setAction({ name: 'invite' })}>
+                <button
+                  className="admin-btn staff-invite-button"
+                  onClick={() => setAction({ name: 'invite' })}
+                >
                   Invite staff by email
                 </button>
               )}
@@ -1589,11 +1609,22 @@ function ActionDialog({
   };
   if (action === 'delete_decoration_photo')
     return <DeleteDecorationPhotoDialog row={row!} onClose={onClose} onSubmit={onSubmit} />;
-  if (action === 'delete_section' || action === 'delete_inquiry')
+  if (
+    [
+      'delete_section',
+      'delete_inquiry',
+      'delete_faq',
+      'delete_portfolio',
+      'delete_testimonial',
+    ].includes(action)
+  )
     return (
       <DeleteSectionDialog
         row={row!}
         inquiry={action === 'delete_inquiry'}
+        faq={action === 'delete_faq'}
+        portfolio={action === 'delete_portfolio'}
+        testimonial={action === 'delete_testimonial'}
         onClose={onClose}
         onSubmit={onSubmit}
       />
@@ -1687,11 +1718,17 @@ function DeleteDecorationPhotoDialog({
 function DeleteSectionDialog({
   row,
   inquiry = false,
+  faq = false,
+  portfolio = false,
+  testimonial = false,
   onClose,
   onSubmit,
 }: {
   row: Row;
   inquiry?: boolean;
+  faq?: boolean;
+  portfolio?: boolean;
+  testimonial?: boolean;
   onClose: () => void;
   onSubmit: (v: Row) => Promise<void>;
 }) {
@@ -1699,13 +1736,29 @@ function DeleteSectionDialog({
   const [error, setError] = useState('');
   return (
     <Dialog
-      title={inquiry ? `Delete inquiry from “${row.name}”?` : `Delete section “${row.key}”?`}
+      title={
+        testimonial
+          ? `Delete testimonial from “${row.display_name}”?`
+          : portfolio
+            ? `Delete project “${row.name}”?`
+            : faq
+              ? `Delete FAQ “${row.name}”?`
+              : inquiry
+                ? `Delete inquiry from “${row.name}”?`
+                : `Delete section “${row.key}”?`
+      }
       onClose={onClose}
     >
       <p className="admin-info">
-        {inquiry
-          ? 'This permanently deletes this inquiry and its saved alert records. Linked clients stay in Studio. This cannot be undone.'
-          : 'This permanently deletes this section’s saved draft, published content, and revision history. The website will use its default content where available. This cannot be undone.'}
+        {testimonial
+          ? 'This permanently deletes this customer review from Studio and the website. This cannot be undone.'
+          : portfolio
+            ? 'This permanently deletes this portfolio project. Photos stored in the Media library and occasion galleries are kept. This cannot be undone.'
+            : faq
+              ? 'This permanently deletes this question and answer from Studio and the website. This cannot be undone.'
+              : inquiry
+                ? 'This permanently deletes this inquiry and its saved alert records. Linked clients stay in Studio. This cannot be undone.'
+                : 'This permanently deletes this section’s saved draft, published content, and revision history. The website will use its default content where available. This cannot be undone.'}
       </p>
       {error && (
         <p className="admin-alert" role="alert">
@@ -1737,7 +1790,17 @@ function DeleteSectionDialog({
             }
           }}
         >
-          {busy ? 'Deleting…' : inquiry ? 'Delete inquiry' : 'Delete section'}
+          {busy
+            ? 'Deleting…'
+            : testimonial
+              ? 'Delete testimonial'
+              : portfolio
+                ? 'Delete project'
+                : faq
+                  ? 'Delete FAQ'
+                  : inquiry
+                    ? 'Delete inquiry'
+                    : 'Delete section'}
         </button>
       </div>
     </Dialog>

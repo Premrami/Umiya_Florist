@@ -43,6 +43,9 @@ describe('protected UI', () => {
     expect(screen.queryByRole('link', { name: 'Invoices' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Payments' })).toBeNull();
     expect(screen.getByRole('link', { name: 'Website CMS' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Flower catalog' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Social gallery' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Decoration services' })).toBeTruthy();
   });
   it('retains a client form after a failed save instead of showing success', async () => {
     const fetcher = vi.mocked(fetch);
@@ -251,4 +254,96 @@ describe('Studio bottom navigation', () => {
     expect(dock.queryByRole('link', { name: 'Clients' })).toBeNull();
     expect(dock.getByRole('link', { name: 'Content' }).getAttribute('href')).toBe('/admin/cms');
   });
+});
+
+it('confirms FAQ deletion, keeps it when cancelled, and refreshes after success', async () => {
+  const faq = {
+    id: '44444444-4444-4444-8444-444444444444',
+    name: 'Do you decorate birthdays?',
+    answer: 'Yes, we create birthday setups.',
+    status: 'published',
+  };
+  let deleted = false;
+  const writes: unknown[] = [];
+  vi.mocked(fetch).mockImplementation(async (_path, init) => {
+    if (init?.method === 'POST') {
+      writes.push(JSON.parse(String(init.body)));
+      deleted = true;
+      return new Response(JSON.stringify({ data: { id: faq.id } }));
+    }
+    return new Response(JSON.stringify({ data: deleted ? [] : [faq], count: deleted ? 0 : 1 }));
+  });
+  render(<Admin module="faqs" profile={{ id: 'editor', role: 'editor' }} />);
+  await screen.findByText(faq.name);
+  fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+  expect(screen.getByRole('dialog').textContent).toContain(faq.name);
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  expect(writes).toHaveLength(0);
+  fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Delete FAQ' }));
+  await waitFor(() => expect(writes).toEqual([{ action: 'delete_faq', id: faq.id }]));
+  await screen.findByText('FAQ deleted successfully.');
+  await waitFor(() => expect(screen.queryByText(faq.name)).toBeNull());
+});
+
+it('confirms portfolio deletion, keeps it when cancelled, and refreshes after success', async () => {
+  const faq = {
+    id: '44444444-4444-4444-8444-444444444444',
+    name: 'Do you decorate birthdays?',
+    answer: 'Yes, we create birthday setups.',
+    status: 'published',
+  };
+  let deleted = false;
+  const writes: unknown[] = [];
+  vi.mocked(fetch).mockImplementation(async (_path, init) => {
+    if (init?.method === 'POST') {
+      writes.push(JSON.parse(String(init.body)));
+      deleted = true;
+      return new Response(JSON.stringify({ data: { id: faq.id } }));
+    }
+    return new Response(JSON.stringify({ data: deleted ? [] : [faq], count: deleted ? 0 : 1 }));
+  });
+  render(<Admin module="portfolio" profile={{ id: 'editor', role: 'editor' }} />);
+  await screen.findByText(faq.name);
+  fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+  expect(screen.getByRole('dialog').textContent).toContain(faq.name);
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  expect(writes).toHaveLength(0);
+  fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Delete project' }));
+  await waitFor(() => expect(writes).toEqual([{ action: 'delete_portfolio', id: faq.id }]));
+  await screen.findByText('Portfolio project deleted successfully.');
+  await waitFor(() => expect(screen.queryByText(faq.name)).toBeNull());
+});
+
+it('confirms testimonial deletion, keeps it when cancelled, and refreshes after success', async () => {
+  const faq = {
+    id: '44444444-4444-4444-8444-444444444444',
+    display_name: 'Happy Customer',
+    name: 'Happy Customer',
+    quote: 'Beautiful birthday decorations.',
+    answer: 'Yes, we create birthday setups.',
+    status: 'published',
+  };
+  let deleted = false;
+  const writes: unknown[] = [];
+  vi.mocked(fetch).mockImplementation(async (_path, init) => {
+    if (init?.method === 'POST') {
+      writes.push(JSON.parse(String(init.body)));
+      deleted = true;
+      return new Response(JSON.stringify({ data: { id: faq.id } }));
+    }
+    return new Response(JSON.stringify({ data: deleted ? [] : [faq], count: deleted ? 0 : 1 }));
+  });
+  render(<Admin module="testimonials" profile={{ id: 'editor', role: 'editor' }} />);
+  await screen.findByText(faq.name);
+  fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+  expect(screen.getByRole('dialog').textContent).toContain(faq.name);
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  expect(writes).toHaveLength(0);
+  fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Delete testimonial' }));
+  await waitFor(() => expect(writes).toEqual([{ action: 'delete_testimonial', id: faq.id }]));
+  await screen.findByText('Testimonial deleted successfully.');
+  await waitFor(() => expect(screen.queryByText(faq.name)).toBeNull());
 });

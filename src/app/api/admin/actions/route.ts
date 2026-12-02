@@ -79,6 +79,9 @@ const schema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('publish'), id: uuid }),
   z.object({ action: z.literal('delete_section'), id: uuid }),
   z.object({ action: z.literal('delete_inquiry'), id: uuid }),
+  z.object({ action: z.literal('delete_faq'), id: uuid }),
+  z.object({ action: z.literal('delete_portfolio'), id: uuid }),
+  z.object({ action: z.literal('delete_testimonial'), id: uuid }),
   z.object({ action: z.literal('convert'), id: uuid }),
   z.object({ action: z.literal('pause'), id: uuid, start: z.iso.date(), end: z.iso.date() }),
   z.object({
@@ -146,7 +149,13 @@ export async function POST(req: Request) {
       'price',
     ].includes(p.action)
       ? 'operations'
-      : ['publish', 'delete_section'].includes(p.action)
+      : [
+            'publish',
+            'delete_section',
+            'delete_faq',
+            'delete_portfolio',
+            'delete_testimonial',
+          ].includes(p.action)
         ? 'content'
         : ['convert', 'consent', 'address', 'followup', 'delete_inquiry'].includes(p.action)
           ? 'crm'
@@ -238,6 +247,46 @@ export async function POST(req: Request) {
       ({ data: result, error } = await db.rpc('publish_section', { p_id: p.id }));
     if (p.action === 'delete_section')
       ({ data: result, error } = await db.rpc('delete_site_section', { p_id: p.id }));
+    if (
+      p.action === 'delete_faq' ||
+      p.action === 'delete_portfolio' ||
+      p.action === 'delete_testimonial'
+    ) {
+      // Fixed table and validated UUID, after content authorization above.
+      const { data, error: deletionError } = await service()
+        .from(
+          p.action === 'delete_faq'
+            ? 'faqs'
+            : p.action === 'delete_testimonial'
+              ? 'testimonials'
+              : 'portfolio_projects',
+        )
+        .delete()
+        .eq('id', p.id)
+        .select('id')
+        .single();
+      if (deletionError?.code === 'PGRST116')
+        return Response.json(
+          {
+            error:
+              p.action === 'delete_faq'
+                ? 'This FAQ no longer exists. Refresh the list.'
+                : p.action === 'delete_testimonial'
+                  ? 'This testimonial no longer exists. Refresh the list.'
+                  : 'This project no longer exists. Refresh the list.',
+          },
+          { status: 404 },
+        );
+      if (deletionError) throw deletionError;
+      result = data;
+      invalidatePublicContent(
+        p.action === 'delete_faq'
+          ? 'faqs'
+          : p.action === 'delete_testimonial'
+            ? 'testimonials'
+            : 'portfolio',
+      );
+    }
     if (p.action === 'delete_inquiry') {
       // Table RLS prohibits direct browser deletes. Elevate only this fixed-table,
       // UUID-scoped operation after the staff CRM authorization above.

@@ -941,3 +941,7 @@
 .admin-shell .launch-readiness li p {
   color: var(--lux-text);
 }
+
+.admin-shell .staff-invite-button {
+  margin-bottom: 20px;
+}

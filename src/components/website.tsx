@@ -502,7 +502,7 @@ export function Website({ content: c }: { content: PublicContent }) {
                   'From the first idea to the final stem, let’s create a setting that feels entirely yours.'}
               </p>
               <div className="occasion-actions">
-                <button className="button light" onClick={() => open(service)}>
+                <button className="button occasion-inquiry-button" onClick={() => open(service)}>
                   Let’s dream together <ArrowUpRight size={18} />
                 </button>
                 <button

@@ -1642,3 +1642,14 @@ body {
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
+
+.website .decorations .occasion-inquiry-button {
+  background: var(--lux-pearl);
+  color: var(--lux-black);
+  border: 1px solid var(--lux-pearl);
+}
+.website .decorations .occasion-inquiry-button:is(:hover, :focus-visible) {
+  background: var(--lux-rose);
+  border-color: var(--lux-rose);
+  color: var(--lux-black);
+}
