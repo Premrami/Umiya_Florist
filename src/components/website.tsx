@@ -185,16 +185,35 @@ export function Website({ content: c }: { content: PublicContent }) {
     setInquiry(type);
   };
   const selectedService = findOccasionService(c.services, service);
+  const occasionCover = c.sections[occasionCoverKey(service)]?.image_url;
+  const defaultOccasionBanner =
+    service === 'Weddings'
+      ? photos.weddingBanner
+      : service === 'Engagements'
+        ? photos.engagementBanner
+        : service === 'Birthdays'
+          ? photos.birthdayBanner
+          : service === 'Anniversaries'
+            ? photos.anniversaryBanner
+            : service === 'Corporate Events'
+              ? photos.corporateBanner
+              : service === 'Home Decorations'
+                ? photos.homeBanner
+                : service === 'Artificial Flowers'
+                  ? photos.artificialBanner
+                  : service === 'Balloon Decorations'
+                    ? photos.balloonBanner
+                    : undefined;
   const albumPhotos = occasionAlbum ? occasionPhotos(c.services, occasionAlbum) : [];
-  const albumDescriptions = albumPhotos.map((url) =>
-    findOccasionService(
-      c.services.filter(
-        (entry) =>
-          entry.image_url === url &&
-          (entry.status === undefined || entry.status === 'published'),
-      ),
-      occasionAlbum || '',
-    )?.description?.trim() || '',
+  const albumDescriptions = albumPhotos.map(
+    (url) =>
+      findOccasionService(
+        c.services.filter(
+          (entry) =>
+            entry.image_url === url && (entry.status === undefined || entry.status === 'published'),
+        ),
+        occasionAlbum || '',
+      )?.description?.trim() || '',
   );
   return (
     <div className="website" ref={root}>
@@ -466,25 +485,27 @@ export function Website({ content: c }: { content: PublicContent }) {
             </button>
           </div>
           <div className="event-tabs">
-            {occasions.map((s) => (
-              <button
-                key={s}
-                className={service === s ? 'active' : ''}
-                aria-pressed={service === s}
-                onClick={() => setService(s)}
-              >
-                {s}
-              </button>
-            ))}
+            {occasions
+              .filter((occasion) => occasion !== 'Religious Ceremonies')
+              .map((s) => (
+                <button
+                  key={s}
+                  className={service === s ? 'active' : ''}
+                  aria-pressed={service === s}
+                  onClick={() => setService(s)}
+                >
+                  {s}
+                </button>
+              ))}
           </div>
           <div className="event-feature">
             <div className="section-image-viewport">
               <Image
                 fill
                 src={
-                  c.sections[occasionCoverKey(service)]?.image_url ||
-                  selectedService?.image_url ||
-                  photos.wedding
+                  defaultOccasionBanner && (!occasionCover || occasionCover === photos.wedding)
+                    ? defaultOccasionBanner
+                    : occasionCover || selectedService?.image_url || photos.wedding
                 }
                 alt={service + ' floral decoration'}
                 sizes="100vw"

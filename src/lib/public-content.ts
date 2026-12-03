@@ -4,6 +4,14 @@ export const photos = {
   bouquet: '/images/bouquet.jpg',
   petals: '/images/petals.jpg',
   wedding: '/images/wedding.jpg',
+  weddingBanner: '/images/wedding-mandap.png',
+  engagementBanner: '/images/engagement-banner.png',
+  birthdayBanner: '/images/birthday-banner-wide.png',
+  anniversaryBanner: '/images/anniversary-banner.png',
+  corporateBanner: '/images/corporate-banner.png',
+  homeBanner: '/images/home-decoration-banner.png',
+  artificialBanner: '/images/artificial-flowers-banner.png',
+  balloonBanner: '/images/balloon-decoration-banner.png',
 };
 export type CatalogItem = {
   id: string;
