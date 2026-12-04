@@ -1810,6 +1810,10 @@ body {
   }
 }
 
+.website .contact-whatsapp-link {
+  align-self: flex-start;
+}
+
 /* WhatsApp actions reuse the site's black, pearl and rose button language. */
 .public-contact-controls .button {
   min-height: 48px;
@@ -1856,9 +1860,6 @@ body {
 .whatsapp-floating:is(:hover, :focus-visible) .whatsapp-tooltip {
   visibility: visible;
   opacity: 1;
-}
-.website .contact-whatsapp-link {
-  align-self: flex-start;
 }
 /* Keep public contact controls out of modal dialogs and the entrance animation. */
 body:has(dialog[open], .home-entrance-content[inert]) .public-contact-controls {

@@ -262,12 +262,16 @@ export function Website({ content: c }: { content: PublicContent }) {
             </a>
           ))}
         </nav>
-        <WhatsAppLink className="header-contact" aria-label="WhatsApp enquiry">
-          <span className="contact-label-desktop">WhatsApp</span>
-          <span className="contact-label-mobile">WhatsApp</span>
-          <span className="contact-label-tablet">WhatsApp</span>
-          <WhatsAppIcon width="17" height="17" />
-        </WhatsAppLink>
+        <a
+          className="header-contact"
+          href="#contact"
+          aria-current={activeSection === 'contact' ? 'location' : undefined}
+        >
+          <span className="contact-label-desktop">Let’s talk flowers</span>
+          <span className="contact-label-mobile">Contact</span>
+          <span className="contact-label-tablet">Let’s talk flowers</span>
+          <ArrowUpRight size={17} />
+        </a>
         <button
           className="mobile-menu"
           aria-label="Open menu"

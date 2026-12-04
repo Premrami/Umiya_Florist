@@ -471,7 +471,7 @@ test('tablet header centres its logo and navigation links are readable and usabl
       }),
     ).toBe(true);
     if (width >= 701)
-      await expect(header.getByRole('link', { name: 'WhatsApp enquiry' })).toBeVisible();
+      await expect(header.getByRole('link', { name: 'Let’s talk flowers' })).toBeVisible();
     await menu.click();
     const dialog = page.getByRole('dialog', { name: 'Navigation', exact: true });
     await expect(dialog).toBeVisible();
