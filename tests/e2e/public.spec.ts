@@ -5,7 +5,7 @@ test.beforeEach(async ({ page }) => {
 test('public sections, anchor targets and readable server content', async ({ page }) => {
   await page.goto('/?intro=0');
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
-  for (const id of ['home', 'about', 'pooja', 'decorations', 'testimonials', 'contact'])
+  for (const id of ['home', 'about', 'pooja', 'decorations', 'contact'])
     await expect(page.locator('#' + id)).toHaveCount(1);
   await expect(page.locator('#flowers')).toHaveCount(0);
   await expect(page.locator('#work')).toHaveCount(0);
@@ -19,6 +19,61 @@ test('public sections, anchor targets and readable server content', async ({ pag
   expect(missing).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+test('testimonial visibility and icon-labelled contact links use verified business details', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/?intro=0');
+  const hasTestimonials = await page.locator('#testimonials').count();
+  if (!hasTestimonials) await expect(page.locator('a[href="#testimonials"]')).toHaveCount(0);
+  else expect(await page.locator('#testimonials blockquote').count()).toBeGreaterThan(0);
+  const contact = page.locator('#contact .contact-details');
+  await expect(contact.locator('.contact-detail')).toHaveCount(0);
+  await expect(
+    contact.locator('a[href^="tel:"], a[href^="mailto:"], a[href*="instagram.com"]'),
+  ).toHaveCount(0);
+  const footer = page.locator('footer');
+  await expect(footer.locator('.lucide-map-pin')).toHaveCount(1);
+  await expect(footer.locator('a[href="tel:+919624134939"] .lucide-phone')).toBeVisible();
+  await expect(
+    footer.locator('a[href="mailto:umiyaflorist@gmail.com"] .lucide-mail'),
+  ).toBeVisible();
+  const instagram = footer.getByRole('link', { name: 'Instagram', exact: true });
+  await expect(instagram.locator('.lucide-instagram')).toBeVisible();
+  await expect(instagram).toHaveAttribute('href', 'https://www.instagram.com/_umiyaflorist/');
+  await expect(contact.locator('.contact-whatsapp-link')).toHaveCount(1);
+  expect(await contact.locator('.contact-whatsapp-link').getAttribute('href')).toMatch(
+    /^https:\/\/wa.me\/919624134939\?text=/,
+  );
+  for (const width of [320, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(
+      await contact.evaluate((el) =>
+        [...el.querySelectorAll('.contact-whatsapp-link')].every((row) => {
+          const r = row.getBoundingClientRect();
+          return r.left >= 0 && r.right <= innerWidth;
+        }),
+      ),
+    ).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+  }
+  await page
+    .context()
+    .route('https://www.instagram.com/_umiyaflorist/', (route) =>
+      route.fulfill({ contentType: 'text/html', body: 'Instagram destination check' }),
+    );
+  const popupReady = page.waitForEvent('popup');
+  await instagram.click();
+  const popup = await popupReady;
+  await popup.waitForLoadState('domcontentloaded');
+  expect(popup.url()).toBe('https://www.instagram.com/_umiyaflorist/');
+  await popup.close();
+  expect(errors).toEqual([]);
+});
+
 test('inquiry errors, retry, duplicate prevention and success without live submissions', async ({
   page,
 }) => {
@@ -202,7 +257,8 @@ test('occasion gallery opens beside inquiry action, browses its photos and resto
   page,
 }) => {
   await page.goto('/?intro=0');
-  const opener = page.getByRole('button', { name: 'View wedding gallery', exact: true });
+  const opener = page.getByRole('link', { name: 'View wedding gallery', exact: true });
+  await page.getByRole('article', { name: 'Weddings', exact: true }).focus();
   await opener.click();
   const dialog = page.getByRole('dialog', { name: 'Weddings gallery', exact: true });
   await expect(dialog).toBeVisible();
@@ -217,8 +273,9 @@ test('occasion gallery opens beside inquiry action, browses its photos and resto
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   await expect(opener).toBeFocused();
-  await page.getByRole('button', { name: 'Balloon Decorations', exact: true }).click();
-  await page.getByRole('button', { name: 'View balloon decoration gallery', exact: true }).click();
+  await page.getByRole('button', { name: 'View All Decorations', exact: true }).click();
+  await page.getByRole('article', { name: 'Balloon Decorations', exact: true }).focus();
+  await page.getByRole('link', { name: 'View balloon decoration gallery', exact: true }).click();
   await expect(
     page.getByRole('dialog', { name: 'Balloon Decorations gallery', exact: true }),
   ).toBeVisible();
@@ -312,151 +369,250 @@ for (const kind of ['daily', 'event'] as const) {
   });
 }
 
-test('occasion text and image switch together and the latest click wins on a slow connection', async ({
+test('decoration cards retain nine categories in a responsive grid with readable actions', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'desktop', 'Responsive grid viewport regression');
+  const names = [
+    'Weddings',
+    'Engagements',
+    'Birthdays',
+    'Anniversaries',
+    'Corporate Events',
+    'Home Decorations',
+    'Artificial Flowers',
+    'Balloon Decorations',
+    'Custom Events',
+  ];
+  await page.goto('/?intro=0');
+  const section = page.locator('#decorations');
+  await expect(section.getByRole('heading', { level: 2 })).toContainText('Your moments.');
+  await expect(section.locator('.event-tabs, .event-feature')).toHaveCount(0);
+  expect(
+    await section
+      .locator('.decoration-section-description')
+      .evaluate((el) => el.previousElementSibling?.tagName),
+  ).toBe('H2');
+  await expect(section.locator('.decoration-card h3')).toHaveText(names);
+  await section.getByRole('button', { name: 'View All Decorations', exact: true }).click();
+  for (const width of [320, 431, 700, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const grid = section.locator('.decoration-card-grid').first();
+    expect(
+      await grid.evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length),
+    ).toBe(width > 1050 ? 3 : width > 700 ? 2 : 1);
+    const cards = section.locator('.decoration-card');
+    for (let index = 0; index < names.length; index++) {
+      const card = cards.nth(index);
+      await card.focus();
+      await expect(card.locator('.occasion-inquiry-button')).toBeVisible();
+      await expect(card.locator('.occasion-gallery-button')).toBeVisible();
+      expect(
+        await card.evaluate((el) => {
+          const card = el.getBoundingClientRect();
+          return [...el.querySelectorAll('.occasion-actions > *')].every((action) => {
+            const r = action.getBoundingClientRect();
+            return (
+              r.left >= card.left &&
+              r.right <= card.right &&
+              r.bottom <= card.bottom &&
+              r.height >= 44
+            );
+          });
+        }),
+      ).toBe(true);
+      await expect(card.locator('img')).toHaveAttribute('alt', names[index] + ' floral decoration');
+      expect(await card.locator('img').evaluate((el) => getComputedStyle(el).objectFit)).toBe(
+        'cover',
+      );
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    const sizes = await cards.evaluateAll((elements) =>
+      elements.map((el) => [el.clientWidth, el.clientHeight]),
+    );
+    expect(new Set(sizes.map((size) => size.join(':'))).size).toBeLessThanOrEqual(2);
+  }
+});
+
+test('desktop cards slide bottom-aligned copy upward and reveal actions with gallery focus return', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'desktop', 'Desktop hover and keyboard regression');
+  await page.goto('/?intro=0');
+  const card = page.getByRole('article', { name: 'Weddings', exact: true });
+  await card.scrollIntoViewIfNeeded();
+  await page.mouse.move(0, 0);
+  await expect(card.locator('.decoration-card-details')).toBeHidden();
+  await expect(card.locator('.decoration-card-description')).toBeVisible();
+  const titleBefore = await card.locator('h3').boundingBox();
+  const descriptionBefore = await card.locator('.decoration-card-description').boundingBox();
+  await card.hover();
+  await expect(card.locator('.occasion-inquiry-button')).toBeVisible();
+  const titleAfter = (await card.locator('h3').boundingBox())!;
+  const descriptionAfter = (await card.locator('.decoration-card-description').boundingBox())!;
+  const revealedHeight = (await card.locator('.decoration-card-details').boundingBox())!.height;
+  expect(titleBefore!.y - titleAfter.y).toBeCloseTo(revealedHeight, 0);
+  expect(descriptionBefore!.y - descriptionAfter.y).toBeCloseTo(revealedHeight, 0);
+  expect(await card.locator('img').evaluate((el) => getComputedStyle(el).transform)).toBe('none');
+  await page.mouse.move(0, 0);
+  await expect(card.locator('.decoration-card-details')).toBeHidden();
+  expect(await card.locator('h3').boundingBox()).toEqual(titleBefore);
+  expect(await card.locator('.decoration-card-description').boundingBox()).toEqual(
+    descriptionBefore,
+  );
+  await card.focus();
+  await expect(card.locator('.occasion-inquiry-button')).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(card.locator('.occasion-inquiry-button')).toBeFocused();
+  await page.keyboard.press('Tab');
+  const gallery = card.getByRole('link', { name: 'View wedding gallery', exact: true });
+  await expect(gallery).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog', { name: 'Weddings gallery', exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(gallery).toBeFocused();
+});
+
+test('a missing decoration image is reported without replacing it or hiding other categories', async ({
   page,
 }) => {
-  let releaseBirthday!: () => void;
-  let releaseEngagement!: () => void;
-  const birthdayGate = new Promise<void>((resolve) => {
-    releaseBirthday = resolve;
-  });
-  const engagementGate = new Promise<void>((resolve) => {
-    releaseEngagement = resolve;
-  });
-  let birthdayRequested = false;
-  let engagementRequested = false;
-  await page.route('**/_next/image?*', async (route) => {
+  await page.route('**/_next/image?*', (route) => {
     const source = new URL(route.request().url()).searchParams.get('url') || '';
-    if (source.includes('birthday-banner-wide')) {
-      birthdayRequested = true;
-      await birthdayGate;
-    }
-    if (source.includes('engagement-banner')) {
-      engagementRequested = true;
-      await engagementGate;
-    }
-    await route.continue();
+    return source.includes('birthday-banner-wide') ? route.abort() : route.continue();
   });
-  try {
+  await page.goto('/?intro=0');
+  const birthday = page.getByRole('article', { name: 'Birthdays', exact: true });
+  await birthday.scrollIntoViewIfNeeded();
+  await expect(birthday.getByRole('status')).toHaveText('Photo currently unavailable.');
+  await birthday.focus();
+  await expect(birthday.locator('.occasion-inquiry-button')).toBeVisible();
+  await expect(birthday.locator('img')).toHaveCount(0);
+  await expect(page.locator('.decoration-card')).toHaveCount(9);
+  await expect(
+    page.getByRole('article', { name: 'Weddings', exact: true }).locator('img'),
+  ).toHaveCount(1);
+});
+
+test('one trailing decoration toggle follows a continuous grid and returns access after collapse', async ({
+  page,
+}) => {
+  await page.goto('/?intro=0');
+  const grid = page.locator('#decoration-more-cards');
+  const cards = grid.locator('.decoration-card');
+  const extra = cards.nth(3);
+  const toggle = page.locator('.decoration-toggle button');
+  await expect(page.locator('#decorations .decoration-card-grid')).toHaveCount(1);
+  await expect(cards).toHaveCount(9);
+  await expect(page.locator('.decoration-card:visible')).toHaveCount(3);
+  await expect(extra).toHaveAttribute('hidden', '');
+  await expect(extra).toHaveAttribute('inert', '');
+  await extra.focus();
+  await expect(extra).not.toBeFocused();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(toggle).toHaveAttribute('aria-controls', 'decoration-more-cards');
+  expect(await toggle.evaluate((el) => el.parentElement?.previousElementSibling?.id)).toBe(
+    'decoration-more-cards',
+  );
+  await toggle.click();
+  await expect(toggle).toHaveText('View Less');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('.decoration-card:visible')).toHaveCount(9);
+  await expect(extra).not.toHaveAttribute('inert');
+  expect(
+    await toggle.evaluate((el) => {
+      const cards = [...document.querySelectorAll('.decoration-card')].map((card) =>
+        card.getBoundingClientRect(),
+      );
+      return el.getBoundingClientRect().top > Math.max(...cards.map((card) => card.bottom));
+    }),
+  ).toBe(true);
+  const layout = await grid.evaluate((el) => {
+    const cards = [...el.children].map((card) => card.getBoundingClientRect());
+    const rows = [...new Set(cards.map((card) => Math.round(card.top)))];
+    const gap = parseFloat(getComputedStyle(el).rowGap);
+    return rows.slice(1).every((top, index) => {
+      const bottom = Math.max(
+        ...cards.filter((card) => Math.round(card.top) === rows[index]).map((card) => card.bottom),
+      );
+      return Math.abs(top - bottom - gap) < 1;
+    });
+  });
+  expect(layout).toBe(true);
+  await toggle.click();
+  await expect(toggle).toHaveText('View All Decorations');
+  await expect(page.locator('.decoration-card:visible')).toHaveCount(3);
+  await expect(extra).toHaveAttribute('inert', '');
+  await expect(toggle).toBeFocused();
+  await expect(toggle).toBeInViewport();
+  expect(
+    await toggle.evaluate((el) => {
+      const cards = [...document.querySelectorAll('.decoration-card:not([hidden])')];
+      return (
+        el.getBoundingClientRect().top >
+        Math.max(...cards.map((card) => card.getBoundingClientRect().bottom))
+      );
+    }),
+  ).toBe(true);
+});
+
+test('animated decoration collapse preserves card sizes and brings the trailing toggle back into view', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'desktop', 'Normal-motion responsive collapse regression');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  for (const width of [1440, 768, 390]) {
+    await page.setViewportSize({ width, height: 1000 });
     await page.goto('/?intro=0');
-    const banner = page.locator('.event-feature');
-    await banner.scrollIntoViewIfNeeded();
-    await banner.locator('img').evaluate((image: HTMLImageElement) => image.decode());
-    await page.getByRole('button', { name: 'Birthdays', exact: true }).click();
-    await expect.poll(() => birthdayRequested).toBe(true);
-    await expect(banner.getByRole('heading')).toContainText('Weddings,');
-    await expect(banner.locator('img')).toHaveAttribute('alt', 'Weddings floral decoration');
-    await page.getByRole('button', { name: 'Engagements', exact: true }).click();
-    await expect.poll(() => engagementRequested).toBe(true);
-    await expect(banner.getByRole('heading')).toContainText('Weddings,');
-    releaseEngagement();
-    await expect(banner.getByRole('heading')).toContainText('Engagements,');
-    await expect(banner.locator('img')).toHaveAttribute('alt', 'Engagements floral decoration');
-    expect(
-      await banner
-        .locator('img')
-        .evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0),
-    ).toBe(true);
-    releaseBirthday();
+    const card = page.locator('.decoration-card').first();
+    const size = await card.evaluate((el) => [el.clientWidth, el.clientHeight]);
+    const toggle = page.locator('.decoration-toggle button');
+    await toggle.click();
+    await page.locator('#decoration-more-cards').evaluate(async (el) => {
+      await Promise.all(el.getAnimations().map((animation) => animation.finished));
+    });
+    expect(await card.evaluate((el) => [el.clientWidth, el.clientHeight])).toEqual(size);
+    await expect(page.locator('.decoration-card:visible')).toHaveCount(9);
+    await toggle.click();
+    await expect(page.locator('.decoration-card:visible')).toHaveCount(3);
     await expect
       .poll(() =>
-        page.evaluate(() =>
-          performance
-            .getEntriesByType('resource')
-            .some((entry) => entry.name.includes('birthday-banner-wide')),
-        ),
+        toggle.evaluate((el) => {
+          const rect = el.getBoundingClientRect();
+          const dock = document.querySelector('.mobile-dock');
+          const bottom =
+            dock && getComputedStyle(dock).display !== 'none'
+              ? dock.getBoundingClientRect().top
+              : innerHeight;
+          return rect.top >= 0 && rect.bottom <= bottom;
+        }),
       )
       .toBe(true);
-    await expect(banner.getByRole('heading')).toContainText('Engagements,');
-    await expect(page.getByRole('button', { name: 'Engagements', exact: true })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    await page.getByRole('button', { name: 'Weddings', exact: true }).click();
-    await expect(banner.getByRole('heading')).toContainText('Weddings,');
-    expect(
-      await banner
-        .locator('img')
-        .evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0),
-    ).toBe(true);
-  } finally {
-    releaseBirthday();
-    releaseEngagement();
+    await expect(toggle).toBeFocused();
+    expect(await card.evaluate((el) => [el.clientWidth, el.clientHeight])).toEqual(size);
   }
 });
 
-test('a failed occasion photo keeps the current banner and can be retried', async ({ page }) => {
-  let release!: () => void;
-  const gate = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  let requests = 0;
-  await page.route('**/_next/image?*', async (route) => {
-    const source = new URL(route.request().url()).searchParams.get('url') || '';
-    if (source.includes('birthday-banner-wide') && ++requests === 1) {
-      await gate;
-      await route.abort();
-    } else await route.continue();
-  });
-  try {
-    await page.goto('/?intro=0');
-    const banner = page.locator('.event-feature');
-    await page.getByRole('button', { name: 'Birthdays', exact: true }).click();
-    release();
-    await expect(banner.getByRole('status')).toContainText('Please select the occasion again');
-    await expect(banner.getByRole('heading')).toContainText('Weddings,');
-    await page.getByRole('button', { name: 'Birthdays', exact: true }).click();
-    await expect(banner.getByRole('heading')).toContainText('Birthdays,');
-    await expect(banner.getByRole('status')).toHaveCount(0);
-    expect(
-      await banner
-        .locator('img')
-        .evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0),
-    ).toBe(true);
-  } finally {
-    release();
-  }
-});
-
-test('responsive occasion cards keep background photos behind readable copy without overflow', async ({
+test('gallery anchors have working direct links without replacing existing modal actions', async ({
   page,
-}, testInfo) => {
-  test.skip(testInfo.project.name !== 'mobile', 'Mobile layout regression');
-  for (const width of [320, 431, 768, 1024]) {
-    await page.setViewportSize({ width, height: 844 });
-    await page.goto('/?intro=0');
-    const tabs = page.locator('.event-tabs button');
-    const names = await tabs.allTextContents();
-    expect(names).toHaveLength(9);
-    const banner = page.locator('.event-feature');
-    for (const name of names) {
-      await page.getByRole('button', { name: name.trim(), exact: true }).click();
-      await expect(banner.locator('img')).toHaveAttribute(
-        'alt',
-        name.trim() + ' floral decoration',
-      );
-      await banner.locator('img').evaluate((image: HTMLImageElement) => image.decode());
-      const layout = await banner.evaluate((card) => {
-        const photo = card.querySelector('img')!;
-        const frame = card.querySelector('.section-image-viewport')!.getBoundingClientRect();
-        const copy = card.querySelector('.event-feature-copy')!.getBoundingClientRect();
-        return {
-          fit: getComputedStyle(photo).objectFit,
-          brightness: getComputedStyle(photo).filter,
-          background: frame.top <= copy.top && frame.bottom >= copy.bottom - 1,
-          inside: frame.left >= 0 && frame.right <= innerWidth,
-          overflow: document.documentElement.scrollWidth > innerWidth,
-        };
-      });
-      expect(layout).toEqual({
-        fit: 'cover',
-        brightness: width <= 700 ? 'brightness(0.8)' : 'brightness(0.6)',
-        background: true,
-        inside: true,
-        overflow: false,
-      });
-    }
-  }
+}) => {
+  await page.goto('/?intro=0');
+  const href = await page
+    .locator('.decoration-card')
+    .filter({ has: page.locator('h3', { hasText: 'Corporate Events' }) })
+    .locator('.occasion-gallery-button')
+    .getAttribute('href');
+  expect(href).toBe('/?decoration-gallery=Corporate%20Events#decorations');
+  await page.goto(href!.replace('/?', '/?intro=0&'));
+  await expect(
+    page.getByRole('dialog', { name: 'Corporate Events gallery', exact: true }),
+  ).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'View Less', exact: true })).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  );
 });
 
 test('tablet header centres its logo and navigation links are readable and usable', async ({
@@ -498,7 +654,7 @@ test('tablet header centres its logo and navigation links are readable and usabl
       'About',
       'Pooja Flowers',
       'Decorations',
-      'Testimonials',
+      ...((await page.locator('#testimonials').count()) ? ['Testimonials'] : []),
       'Contact',
     ]) {
       const link = dialog.getByRole('link', { name, exact: true });

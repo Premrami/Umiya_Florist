@@ -1,6 +1,7 @@
 import { beforeAll, afterAll, describe, it, expect } from 'vitest';
 import { PGlite } from '@electric-sql/pglite';
 import { readFile } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
 let db: PGlite;
 const owner = '11111111-1111-4111-8111-111111111111',
   editor = '22222222-2222-4222-8222-222222222222';
@@ -363,6 +364,34 @@ describe.sequential('database workflows', () => {
     expect(rows.length).toBeGreaterThan(0);
     expect(rows[0]).not.toHaveProperty('notes');
   });
+  it.each([false, true])(
+    'saves public marketing consent %s with the correct timestamp',
+    async (consent) => {
+      await role('service_role');
+      const payload = {
+        name: 'Consent test fixture',
+        phone: '+12025550127',
+        type: 'General',
+        message: 'Offline consent storage test only.',
+        marketing_consent: consent,
+        idempotency_key: randomUUID(),
+      };
+      const saved = await one('select submit_inquiry($1::jsonb,$2) as id', [
+        JSON.stringify(payload),
+        `consent-test-${consent}`,
+      ]);
+      const row = await one('select marketing_consent,consent_at from inquiries where id=$1', [
+        saved.id,
+      ]);
+      expect(row.marketing_consent).toBe(consent);
+      if (consent) expect(row.consent_at).not.toBeNull();
+      else expect(row.consent_at).toBeNull();
+      expect(
+        (await db.query('select id from inquiry_notifications where inquiry_id=$1', [saved.id]))
+          .rows,
+      ).toHaveLength(2);
+    },
+  );
   it('queues each inquiry once per channel and prevents concurrent or uncertain duplicate sends', async () => {
     await role('service_role');
     const payload = {

@@ -22,16 +22,22 @@ test('hero, contact section and every service use the correct encoded WhatsApp e
   checkWhatsApp(await quote.getAttribute('href'));
   expect(await quote.getAttribute('target')).toBe('_blank');
   checkWhatsApp(await page.locator('.contact-whatsapp-link').getAttribute('href'));
-  const names = await page.locator('.event-tabs button').allTextContents();
+  await page.getByRole('button', { name: 'View All Decorations', exact: true }).click();
+  const cards = page.locator('.decoration-card');
+  const names = await cards.locator('h3').allTextContents();
+  expect(names).toHaveLength(9);
   for (const name of names) {
-    await page.getByRole('button', { name: name.trim(), exact: true }).click();
+    const card = cards.filter({
+      has: page.getByRole('heading', { name: name.trim(), exact: true }),
+    });
+    await card.focus();
     const action = page.getByRole('link', {
       name: `Enquire about ${name.trim()} on WhatsApp`,
       exact: true,
     });
     await expect(action).toBeVisible();
     checkWhatsApp(await action.getAttribute('href'), whatsappMessage(name.trim()));
-    await expect(page.locator('.occasion-actions > *')).toHaveCount(2);
+    await expect(card.locator('.occasion-actions > *')).toHaveCount(2);
   }
   // Mock WhatsApp instead of contacting or messaging the real business during verification.
   await page

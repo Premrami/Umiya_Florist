@@ -1,19 +1,15 @@
 'use client';
 import Image from 'next/image';
-import { occasionBannerSizes, useOccasionSelection } from './use-occasion-selection';
+import { DecorationCard } from './decoration-card';
+import { DecorationGrid } from './decoration-grid';
 import { FormInput } from './form-input';
 import { INQUIRY_EMAIL_ERROR, optionalInquiryEmailSchema } from '@/lib/email-validation';
 import { WhatsAppIcon, WhatsAppLink } from './whatsapp-link';
+import { BUSINESS_PHONE_LINK } from '@/lib/whatsapp';
 import { DetailJourney } from './detail-journey';
 import { InquirySuccess } from './inquiry-success';
 import { OccasionGallery } from './occasion-gallery';
-import {
-  occasions,
-  findOccasionService,
-  occasionPhotos,
-  occasionGalleryLabel,
-  occasionCoverKey,
-} from '@/lib/occasions';
+import { occasions, findOccasionService, occasionPhotos, occasionCoverKey } from '@/lib/occasions';
 import { formattedAddress } from '@/lib/business-details';
 import Link from 'next/link';
 import { MobileDock } from './mobile-dock';
@@ -28,10 +24,14 @@ import {
   Menu,
   X,
   MoveRight,
+  MapPin,
+  Phone,
+  Mail,
+  Instagram,
 } from 'lucide-react';
 import { EntranceReadyContext } from './entrance-context';
 import { photos, type PublicContent } from '@/lib/public-content';
-const nav = [
+const navigationItems = [
   ['Home', 'home'],
   ['About', 'about'],
   ['Pooja Flowers', 'pooja'],
@@ -130,6 +130,15 @@ function Modal({
   );
 }
 export function Website({ content: c }: { content: PublicContent }) {
+  const testimonials = c.testimonials.filter(
+    (review) =>
+      review.quote?.trim() &&
+      review.display_name?.trim() &&
+      (review.status === undefined || review.status === 'published'),
+  );
+  const nav = navigationItems.filter(([, id]) => id !== 'testimonials' || testimonials.length > 0);
+  const contactInstagram =
+    c.settings.instagram?.trim() || 'https://www.instagram.com/_umiyaflorist/';
   const entranceReady = useContext(EntranceReadyContext);
   const [activeSection, setActiveSection] = useState('home');
   useEffect(() => {
@@ -149,7 +158,23 @@ export function Website({ content: c }: { content: PublicContent }) {
   const root = useRef<HTMLDivElement>(null),
     [menu, setMenu] = useState(false),
     [inquiry, setInquiry] = useState(''),
-    [occasionAlbum, setOccasionAlbum] = useState<string | null>(null);
+    [occasionAlbum, setOccasionAlbum] = useState<string | null>(null),
+    [allDecorations, setAllDecorations] = useState(false);
+  useEffect(() => {
+    if (!entranceReady) return;
+    const requested = new URLSearchParams(window.location.search).get('decoration-gallery');
+    if (
+      !requested ||
+      !occasions.some((occasion) => occasion === requested && occasion !== 'Religious Ceremonies')
+    )
+      return;
+    // Resolve shared gallery links after hydration without changing prerendered card content.
+    const frame = requestAnimationFrame(() => {
+      setOccasionAlbum(requested);
+      if (occasions.indexOf(requested as (typeof occasions)[number]) > 2) setAllDecorations(true);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [entranceReady]);
   const hero = c.sections.hero ?? {},
     about = c.sections.about ?? {},
     pooja = c.sections.pooja ?? {},
@@ -212,13 +237,6 @@ export function Website({ content: c }: { content: PublicContent }) {
         }),
     );
   }, [c.sections, c.services]);
-  const {
-    service,
-    select: selectService,
-    warm: warmOccasion,
-    imageError,
-  } = useOccasionSelection(occasionCovers);
-  const selectedService = findOccasionService(c.services, service);
   const albumPhotos = occasionAlbum ? occasionPhotos(c.services, occasionAlbum) : [];
   const albumDescriptions = albumPhotos.map(
     (url) =>
@@ -230,6 +248,21 @@ export function Website({ content: c }: { content: PublicContent }) {
         occasionAlbum || '',
       )?.description?.trim() || '',
   );
+  const decorationCards = occasions
+    .filter((occasion) => occasion !== 'Religious Ceremonies')
+    .map((occasion) => (
+      <DecorationCard
+        key={`${occasion}:${occasionCovers[occasion]}`}
+        occasion={occasion}
+        image={occasionCovers[occasion]}
+        description={
+          findOccasionService(c.services, occasion)?.description ||
+          'From the first idea to the final stem, let’s create a setting that feels entirely yours.'
+        }
+        onOpenGallery={setOccasionAlbum}
+        galleryOpen={occasionAlbum === occasion}
+      />
+    ));
   return (
     <div className="website" ref={root}>
       {c.preview && (
@@ -488,7 +521,7 @@ export function Website({ content: c }: { content: PublicContent }) {
             <span>BEAUTY IN THE EVERYDAY</span>
           </div>
         </section>
-        <section id="decorations" className="decorations section-pad">
+        <section id="decorations" className="decorations decoration-grid-section section-pad">
           <div className="section-top">
             <div>
               <div className="eyebrow">03 — OCCASIONS, TRANSFORMED</div>
@@ -501,68 +534,20 @@ export function Website({ content: c }: { content: PublicContent }) {
                   </>
                 )}
               </h2>
+              <p className="decoration-section-description">
+                {c.sections.decorations?.description ||
+                  'From the first idea to the final stem, let’s create a setting that feels entirely yours.'}
+              </p>
             </div>
             <button className="text-link" onClick={() => open('Event Decoration')}>
               Plan your event <ArrowUpRight size={18} />
             </button>
           </div>
-          <div className="event-tabs">
-            {occasions
-              .filter((occasion) => occasion !== 'Religious Ceremonies')
-              .map((s) => (
-                <button
-                  key={s}
-                  className={service === s ? 'active' : ''}
-                  aria-pressed={service === s}
-                  onPointerEnter={() => warmOccasion(s)}
-                  onFocus={() => warmOccasion(s)}
-                  onClick={() => void selectService(s)}
-                >
-                  {s}
-                </button>
-              ))}
-          </div>
-          <div className="event-feature">
-            <div className="section-image-viewport">
-              <Image
-                fill
-                src={occasionCovers[service]}
-                alt={service + ' floral decoration'}
-                sizes={occasionBannerSizes}
-              />
-            </div>
-            <div className="event-overlay" />
-            <div className="event-feature-copy">
-              <span className="eyebrow">CELEBRATE BEAUTIFULLY</span>
-              <h3>
-                {service},<br />
-                <em>with a little wonder.</em>
-              </h3>
-              <p>
-                {selectedService?.description ||
-                  'From the first idea to the final stem, let’s create a setting that feels entirely yours.'}
-              </p>
-              {imageError && <p role="status">{imageError}</p>}
-              <div className="occasion-actions">
-                <WhatsAppLink
-                  className="button occasion-inquiry-button"
-                  occasion={service}
-                  aria-label={`Enquire about ${service} on WhatsApp`}
-                >
-                  Let’s dream together <WhatsAppIcon width="18" height="18" />
-                </WhatsAppLink>
-                <button
-                  className="button light occasion-gallery-button"
-                  onClick={(event) => {
-                    event.currentTarget.focus({ preventScroll: true });
-                    setOccasionAlbum(service);
-                  }}
-                >
-                  {occasionGalleryLabel(service)} <ArrowUpRight size={18} />
-                </button>
-              </div>
-            </div>
-          </div>
+          <DecorationGrid
+            cards={decorationCards}
+            expanded={allDecorations}
+            onExpandedChange={setAllDecorations}
+          />
         </section>
         <section className="why section-pad">
           <div className="eyebrow">THE UMIYA TOUCH</div>
@@ -588,30 +573,17 @@ export function Website({ content: c }: { content: PublicContent }) {
             ))}
           </DetailJourney>
         </section>
-        <section id="testimonials" className="testimonials section-pad">
-          <div className="eyebrow">WORDS WE TREASURE</div>
-          {c.testimonials.length > 0 && <h2>Kind words from our customers.</h2>}
-          {c.testimonials.length ? (
-            c.testimonials.map((t) => (
+        {testimonials.length > 0 && (
+          <section id="testimonials" className="testimonials section-pad">
+            <div className="eyebrow">WORDS WE TREASURE</div>
+            <h2>Kind words from our customers.</h2>
+            {testimonials.map((t) => (
               <blockquote key={t.id}>
                 “{t.quote}”<cite>{t.display_name}</cite>
               </blockquote>
-            ))
-          ) : (
-            <>
-              <h2>
-                {c.sections.testimonials?.headline || (
-                  <>
-                    The loveliest stories
-                    <br />
-                    are still <em>being gathered.</em>
-                  </>
-                )}
-              </h2>
-              <p>Customer reflections appear here after approval.</p>
-            </>
-          )}
-        </section>
+            ))}
+          </section>
+        )}
         {c.social.length > 0 && (
           <section className="social section-pad">
             <div className="eyebrow">A LITTLE MORE FROM OUR STUDIO</div>
@@ -658,11 +630,7 @@ export function Website({ content: c }: { content: PublicContent }) {
                 'A bouquet, a daily ritual, a once-in-a-lifetime celebration. We’d love to be a part of it.'}
             </p>
             <div className="contact-details">
-              <span>{c.settings.service_areas || 'AHMEDABAD, GUJARAT'}</span>
-              {formattedAddress(c.settings) && <address>{formattedAddress(c.settings)}</address>}
               {c.settings.hours && <p>{c.settings.hours}</p>}
-              {c.settings.email && <a href={'mailto:' + c.settings.email}>{c.settings.email}</a>}
-              {c.settings.phone && <a href={'tel:' + c.settings.phone}>{c.settings.phone}</a>}
               <WhatsAppLink className="text-link contact-whatsapp-link">
                 <WhatsAppIcon width="18" height="18" /> Chat on WhatsApp{' '}
                 <ArrowUpRight size={16} aria-hidden="true" />
@@ -676,12 +644,11 @@ export function Website({ content: c }: { content: PublicContent }) {
         <div className="footer-main">
           <div className="footer-top">
             <Brand name={c.settings.name} logo={c.settings.logo_url} />
-            <a href="#home">Back to top ↑</a>
           </div>
           <nav className="footer-nav" aria-label="Footer navigation">
             {[
-              { title: 'Explore', ids: ['home', 'about', 'testimonials'] },
-              { title: 'Flowers & occasions', ids: ['pooja', 'decorations', 'contact'] },
+              { title: 'Explore', ids: ['home', 'about', 'testimonials', 'contact'] },
+              { title: 'Flowers & occasions', ids: ['pooja', 'decorations'] },
             ].map((group) => (
               <div className="footer-link-group" key={group.title}>
                 <p className="footer-link-title">{group.title}</p>
@@ -696,9 +663,28 @@ export function Website({ content: c }: { content: PublicContent }) {
             ))}
             <div className="footer-link-group footer-contact">
               <p className="footer-link-title">Contact us</p>
-              <a href="tel:+919624134939">Prem Rami · +91 96241 34939</a>
-              <a className="footer-email" href="mailto:umiyaflorist@gmail.com">
-                Email: umiyaflorist@gmail.com
+              <span className="footer-detail">
+                <MapPin size={16} strokeWidth={1.6} aria-hidden="true" />
+                <span>
+                  {formattedAddress(c.settings) || c.settings.service_areas || 'AHMEDABAD, GUJARAT'}
+                </span>
+              </span>
+              <a className="footer-detail" href={BUSINESS_PHONE_LINK}>
+                <Phone size={16} strokeWidth={1.6} aria-hidden="true" />
+                <span>Prem Rami · +91 96241 34939</span>
+              </a>
+              <a className="footer-email footer-detail" href="mailto:umiyaflorist@gmail.com">
+                <Mail size={16} strokeWidth={1.6} aria-hidden="true" />
+                <span>Email: umiyaflorist@gmail.com</span>
+              </a>
+              <a
+                className="footer-detail"
+                href={contactInstagram}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <Instagram size={16} strokeWidth={1.6} aria-hidden="true" />
+                <span>Instagram</span>
               </a>
             </div>
           </nav>
@@ -707,8 +693,6 @@ export function Website({ content: c }: { content: PublicContent }) {
           <span>© {new Date().getFullYear()} Umiya Florist</span>
           <div>
             <a href="/privacy">Privacy</a>
-            {c.settings.instagram && <a href={c.settings.instagram}>Instagram ↗</a>}
-            <Link href="/login">Studio access ↗</Link>
           </div>
         </div>
       </footer>
@@ -991,8 +975,8 @@ function InquiryForm({ type, compact = false }: { type: string; compact?: boolea
         </label>
       </div>
       <label className="consent">
-        <FormInput type="checkbox" name="marketing_consent" /> Send me occasional floral updates and
-        offers. Optional.
+        <FormInput type="checkbox" name="marketing_consent" defaultChecked={false} /> Send me
+        occasional floral updates and offers. Optional.
       </label>
       <p className="privacy-note">
         We use your details to respond to this inquiry. <a href="/privacy">Privacy notice</a>

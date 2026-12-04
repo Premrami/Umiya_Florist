@@ -826,7 +826,7 @@ body {
   box-shadow: 0 16px 48px #11111105;
 }
 .website .contact .inquiry-form > .button {
-  width: 100%;
+  width: auto;
   justify-content: space-between;
 }
 @media (min-width: 701px) and (max-width: 1050px) {
@@ -963,13 +963,7 @@ body {
   }
   .website .decorations .event-overlay {
     display: block;
-    background: linear-gradient(
-      180deg,
-      #11111114 0%,
-      #11111155 24%,
-      #111111c7 53%,
-      #111111eb 100%
-    );
+    background: linear-gradient(180deg, #11111114 0%, #11111155 24%, #111111c7 53%, #111111eb 100%);
   }
   .website .event-feature-copy {
     padding: clamp(155px, 42vw, 210px) 24px 30px;
@@ -1270,20 +1264,6 @@ body {
   margin: 0;
   min-width: 0;
 }
-.website .footer-top > a:last-child {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 10px 16px;
-  border: 1px solid #b88a7866;
-  border-radius: 8px;
-  font: 400 11px/1.5 var(--font-body);
-  color: var(--lux-pearl);
-}
-.website .footer-top > a:last-child:is(:hover, :focus-visible) {
-  background: #b88a781f;
-  color: var(--lux-pearl);
-}
 .website .footer-nav {
   display: grid;
   grid-template-columns: minmax(0, 0.75fr) minmax(0, 1fr) minmax(0, 1.6fr);
@@ -1304,7 +1284,7 @@ body {
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
-.website .footer-link-group > a {
+.website .footer-link-group > :is(a, .footer-detail) {
   display: flex;
   align-items: center;
   min-height: 44px;
@@ -1837,11 +1817,11 @@ body {
   border-color: var(--lux-rose);
   color: var(--lux-black);
 }
-.public-contact-controls a:focus-visible {
+.public-contact-controls :is(a, button):focus-visible {
   outline: 2px solid var(--lux-rose);
   outline-offset: 4px;
 }
-.public-contact-controls .whatsapp-floating {
+.public-contact-controls :is(.whatsapp-floating, .back-to-top-floating) {
   position: fixed;
   right: max(28px, env(safe-area-inset-right));
   bottom: max(28px, env(safe-area-inset-bottom));
@@ -1865,7 +1845,9 @@ body {
   pointer-events: none;
   transition: opacity 0.2s ease;
 }
-.whatsapp-floating:is(:hover, :focus-visible) .whatsapp-tooltip {
+.public-contact-controls
+  :is(.whatsapp-floating, .back-to-top-floating):is(:hover, :focus-visible)
+  .whatsapp-tooltip {
   visibility: visible;
   opacity: 1;
 }
@@ -1984,5 +1966,245 @@ body:has(dialog[open], .home-entrance-content[inert]) .public-contact-controls {
   }
   .website .occasion-gallery-content h2 {
     font-size: clamp(26px, calc(4vw + 1px), 43px);
+  }
+}
+
+/* Decoration categories use the existing banners and actions in a responsive grid. */
+.website .decorations.decoration-grid-section {
+  display: block;
+}
+.website .decoration-section-description {
+  max-width: 62ch;
+  margin: 18px 0 0;
+  font-size: 14px;
+  line-height: 1.8;
+  color: var(--lux-muted);
+}
+.website .decoration-card-grid {
+  display: grid;
+  align-content: start;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+.website .decoration-card {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  width: 100%;
+  min-height: 480px;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border: 1px solid var(--lux-border);
+  border-radius: var(--panel-radius, 12px);
+  background: var(--lux-black);
+  color: var(--lux-pearl);
+}
+.website .decoration-card:focus-visible {
+  outline: 2px solid var(--lux-rose);
+  outline-offset: 4px;
+}
+.website .decoration-card > .decoration-card-image {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  object-fit: cover;
+  object-position: center top;
+  opacity: 1;
+  filter: none;
+  transform: none;
+}
+.website .decoration-card-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(
+    to bottom,
+    rgba(17, 17, 17, 0) 0%,
+    rgba(17, 17, 17, 0) 25%,
+    rgba(17, 17, 17, 0.06) 35%,
+    rgba(17, 17, 17, 0.26) 45%,
+    rgba(17, 17, 17, 0.52) 55%,
+    rgba(17, 17, 17, 0.65) 65%,
+    rgba(17, 17, 17, 0.73) 75%,
+    rgba(17, 17, 17, 0.79) 85%,
+    rgba(17, 17, 17, 0.85) 100%
+  );
+  pointer-events: none;
+}
+.website .decoration-card-copy {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 24px;
+}
+.website .decoration-card h3 {
+  margin: 0;
+  font-size: clamp(26px, 2.3vw, 34px);
+  line-height: 1.15;
+  color: var(--lux-pearl);
+}
+.website .decoration-card-details {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition:
+    grid-template-rows 360ms ease,
+    opacity 360ms ease,
+    transform 360ms ease,
+    visibility 360ms;
+}
+.website .decoration-card-details-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+.website .decorations .decoration-card-description {
+  margin: 14px 0 0;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--lux-pearl);
+}
+.website .decoration-card .occasion-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  margin-top: 18px;
+}
+.website .decoration-card .occasion-actions .button {
+  width: 100%;
+  min-height: 44px;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 14px !important;
+  text-align: left;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.website .decoration-card .occasion-actions .button svg {
+  flex-shrink: 0;
+}
+.website .decoration-card .occasion-gallery-button {
+  background: transparent;
+  color: var(--lux-pearl);
+  border-color: var(--lux-pearl);
+}
+.website .decoration-card .occasion-gallery-button:is(:hover, :focus-visible) {
+  background: var(--lux-nude);
+  color: var(--lux-black);
+  border-color: var(--lux-nude);
+}
+.website .decoration-card-photo-status {
+  position: absolute;
+  inset: 30px 24px auto;
+  margin: 0;
+  color: var(--lux-pearl);
+  font-size: 13px;
+  z-index: 2;
+}
+@media (min-width: 1051px) and (hover: hover) and (pointer: fine) {
+  .website .decoration-card-details {
+    grid-template-rows: 0fr;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(12px);
+  }
+  .website .decoration-card:is(:hover, :focus-within, .is-gallery-open) .decoration-card-details {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+  }
+}
+@media (min-width: 701px) and (max-width: 1050px) {
+  .website .decoration-card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+}
+@media (max-width: 700px) {
+  .website .decoration-card-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+  .website .decoration-card h3 {
+    font-size: 30px;
+  }
+  .website .decoration-card .occasion-actions .button {
+    font-size: 13px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .website .decoration-card-image,
+  .website .decoration-card-details {
+    transition: none;
+    transform: none !important;
+  }
+}
+
+.website .decoration-toggle {
+  display: flex;
+  justify-content: center;
+  margin-top: 28px;
+}
+.website .decoration-toggle .button {
+  min-width: 220px;
+  min-height: 48px;
+  justify-content: center;
+}
+.website .decoration-card[hidden] {
+  display: none;
+}
+
+.website .contact .contact-details {
+  margin-top: 24px;
+}
+
+/* Page 10: existing contact and footer components retain their visual language. */
+.website .footer-contact .footer-detail {
+  gap: 10px;
+}
+.website .footer-contact .footer-detail > svg {
+  flex-shrink: 0;
+}
+.website .footer-contact .footer-detail > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.public-contact-controls .back-to-top-floating {
+  bottom: calc(max(28px, env(safe-area-inset-bottom)) + 68px);
+}
+@media (max-width: 1050px) {
+  .public-contact-controls .back-to-top-floating {
+    bottom: max(28px, env(safe-area-inset-bottom));
+  }
+  body:has(.website .inquiry-form :is(input:focus, textarea:focus, select:focus))
+    .back-to-top-floating {
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+@media (max-width: 700px) {
+  .website .contact .inquiry-form > .button {
+    width: 100%;
+  }
+}
+@media (max-width: 459px) {
+  body:has(.website .mobile-dock) .back-to-top-floating {
+    right: max(18px, env(safe-area-inset-right));
+    bottom: calc(86px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (min-width: 701px) and (max-width: 1200px) {
+  .website .footer-bottom {
+    padding-right: 84px;
   }
 }

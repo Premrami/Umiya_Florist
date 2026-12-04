@@ -73,6 +73,11 @@ export function occasionGalleryLabel(occasion: string) {
   return 'View ' + (names[occasion] ?? occasion.toLowerCase()) + ' gallery';
 }
 
+/** Shareable gallery links retain the current on-page gallery experience. */
+export function occasionGalleryHref(occasion: string) {
+  return `/?decoration-gallery=${encodeURIComponent(occasion)}#decorations`;
+}
+
 /** Reserved CMS section for an occasion's independently selected front image. */
 export function occasionCoverKey(occasion: string) {
   return 'occasion_' + normalized(occasion).replace(/ /g, '_');
