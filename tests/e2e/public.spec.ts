@@ -295,3 +295,109 @@ for (const kind of ['daily', 'event'] as const) {
     });
   });
 }
+
+test('occasion text and image switch together and the latest click wins on a slow connection', async ({
+  page,
+}) => {
+  let releaseBirthday!: () => void;
+  let releaseEngagement!: () => void;
+  const birthdayGate = new Promise<void>((resolve) => {
+    releaseBirthday = resolve;
+  });
+  const engagementGate = new Promise<void>((resolve) => {
+    releaseEngagement = resolve;
+  });
+  let birthdayRequested = false;
+  let engagementRequested = false;
+  await page.route('**/_next/image?*', async (route) => {
+    const source = new URL(route.request().url()).searchParams.get('url') || '';
+    if (source.includes('birthday-banner-wide')) {
+      birthdayRequested = true;
+      await birthdayGate;
+    }
+    if (source.includes('engagement-banner')) {
+      engagementRequested = true;
+      await engagementGate;
+    }
+    await route.continue();
+  });
+  try {
+    await page.goto('/?intro=0');
+    const banner = page.locator('.event-feature');
+    await banner.scrollIntoViewIfNeeded();
+    await banner.locator('img').evaluate((image: HTMLImageElement) => image.decode());
+    await page.getByRole('button', { name: 'Birthdays', exact: true }).click();
+    await expect.poll(() => birthdayRequested).toBe(true);
+    await expect(banner.getByRole('heading')).toContainText('Weddings,');
+    await expect(banner.locator('img')).toHaveAttribute('alt', 'Weddings floral decoration');
+    await page.getByRole('button', { name: 'Engagements', exact: true }).click();
+    await expect.poll(() => engagementRequested).toBe(true);
+    await expect(banner.getByRole('heading')).toContainText('Weddings,');
+    releaseEngagement();
+    await expect(banner.getByRole('heading')).toContainText('Engagements,');
+    await expect(banner.locator('img')).toHaveAttribute('alt', 'Engagements floral decoration');
+    expect(
+      await banner
+        .locator('img')
+        .evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0),
+    ).toBe(true);
+    releaseBirthday();
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          performance
+            .getEntriesByType('resource')
+            .some((entry) => entry.name.includes('birthday-banner-wide')),
+        ),
+      )
+      .toBe(true);
+    await expect(banner.getByRole('heading')).toContainText('Engagements,');
+    await expect(page.getByRole('button', { name: 'Engagements', exact: true })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await page.getByRole('button', { name: 'Weddings', exact: true }).click();
+    await expect(banner.getByRole('heading')).toContainText('Weddings,');
+    expect(
+      await banner
+        .locator('img')
+        .evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0),
+    ).toBe(true);
+  } finally {
+    releaseBirthday();
+    releaseEngagement();
+  }
+});
+
+test('a failed occasion photo keeps the current banner and can be retried', async ({ page }) => {
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let requests = 0;
+  await page.route('**/_next/image?*', async (route) => {
+    const source = new URL(route.request().url()).searchParams.get('url') || '';
+    if (source.includes('birthday-banner-wide') && ++requests === 1) {
+      await gate;
+      await route.abort();
+    } else await route.continue();
+  });
+  try {
+    await page.goto('/?intro=0');
+    const banner = page.locator('.event-feature');
+    await page.getByRole('button', { name: 'Birthdays', exact: true }).click();
+    release();
+    await expect(banner.getByRole('status')).toContainText('Please select the occasion again');
+    await expect(banner.getByRole('heading')).toContainText('Weddings,');
+    await page.getByRole('button', { name: 'Birthdays', exact: true }).click();
+    await expect(banner.getByRole('heading')).toContainText('Birthdays,');
+    await expect(banner.getByRole('status')).toHaveCount(0);
+    expect(
+      await banner
+        .locator('img')
+        .evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0),
+    ).toBe(true);
+  } finally {
+    release();
+  }
+});

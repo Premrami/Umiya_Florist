@@ -1,5 +1,6 @@
 'use client';
 import Image from 'next/image';
+import { occasionBannerSizes, useOccasionSelection } from './use-occasion-selection';
 import { FormInput } from './form-input';
 import { DetailJourney } from './detail-journey';
 import { InquirySuccess } from './inquiry-success';
@@ -14,7 +15,7 @@ import {
 import { formattedAddress } from '@/lib/business-details';
 import Link from 'next/link';
 import { MobileDock } from './mobile-dock';
-import { useContext, useEffect, useId, useRef, useState } from 'react';
+import { useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   House,
   BookOpen,
@@ -146,7 +147,6 @@ export function Website({ content: c }: { content: PublicContent }) {
   const root = useRef<HTMLDivElement>(null),
     [menu, setMenu] = useState(false),
     [inquiry, setInquiry] = useState(''),
-    [service, setService] = useState('Weddings'),
     [occasionAlbum, setOccasionAlbum] = useState<string | null>(null);
   const hero = c.sections.hero ?? {},
     about = c.sections.about ?? {},
@@ -184,26 +184,39 @@ export function Website({ content: c }: { content: PublicContent }) {
   const open = (type: string) => {
     setInquiry(type);
   };
+  const occasionCovers = useMemo(() => {
+    const defaults: Record<string, string> = {
+      Weddings: photos.weddingBanner,
+      Engagements: photos.engagementBanner,
+      Birthdays: photos.birthdayBanner,
+      Anniversaries: photos.anniversaryBanner,
+      'Corporate Events': photos.corporateBanner,
+      'Home Decorations': photos.homeBanner,
+      'Artificial Flowers': photos.artificialBanner,
+      'Balloon Decorations': photos.balloonBanner,
+    };
+    return Object.fromEntries(
+      occasions
+        .filter((occasion) => occasion !== 'Religious Ceremonies')
+        .map((occasion) => {
+          const cover = c.sections[occasionCoverKey(occasion)]?.image_url;
+          const fallback = defaults[occasion];
+          return [
+            occasion,
+            fallback && (!cover || cover === photos.wedding)
+              ? fallback
+              : cover || findOccasionService(c.services, occasion)?.image_url || photos.wedding,
+          ];
+        }),
+    );
+  }, [c.sections, c.services]);
+  const {
+    service,
+    select: selectService,
+    warm: warmOccasion,
+    imageError,
+  } = useOccasionSelection(occasionCovers);
   const selectedService = findOccasionService(c.services, service);
-  const occasionCover = c.sections[occasionCoverKey(service)]?.image_url;
-  const defaultOccasionBanner =
-    service === 'Weddings'
-      ? photos.weddingBanner
-      : service === 'Engagements'
-        ? photos.engagementBanner
-        : service === 'Birthdays'
-          ? photos.birthdayBanner
-          : service === 'Anniversaries'
-            ? photos.anniversaryBanner
-            : service === 'Corporate Events'
-              ? photos.corporateBanner
-              : service === 'Home Decorations'
-                ? photos.homeBanner
-                : service === 'Artificial Flowers'
-                  ? photos.artificialBanner
-                  : service === 'Balloon Decorations'
-                    ? photos.balloonBanner
-                    : undefined;
   const albumPhotos = occasionAlbum ? occasionPhotos(c.services, occasionAlbum) : [];
   const albumDescriptions = albumPhotos.map(
     (url) =>
@@ -492,7 +505,9 @@ export function Website({ content: c }: { content: PublicContent }) {
                   key={s}
                   className={service === s ? 'active' : ''}
                   aria-pressed={service === s}
-                  onClick={() => setService(s)}
+                  onPointerEnter={() => warmOccasion(s)}
+                  onFocus={() => warmOccasion(s)}
+                  onClick={() => void selectService(s)}
                 >
                   {s}
                 </button>
@@ -502,13 +517,9 @@ export function Website({ content: c }: { content: PublicContent }) {
             <div className="section-image-viewport">
               <Image
                 fill
-                src={
-                  defaultOccasionBanner && (!occasionCover || occasionCover === photos.wedding)
-                    ? defaultOccasionBanner
-                    : occasionCover || selectedService?.image_url || photos.wedding
-                }
+                src={occasionCovers[service]}
                 alt={service + ' floral decoration'}
-                sizes="100vw"
+                sizes={occasionBannerSizes}
               />
             </div>
             <div className="event-overlay" />
@@ -522,6 +533,7 @@ export function Website({ content: c }: { content: PublicContent }) {
                 {selectedService?.description ||
                   'From the first idea to the final stem, let’s create a setting that feels entirely yours.'}
               </p>
+              {imageError && <p role="status">{imageError}</p>}
               <div className="occasion-actions">
                 <button className="button occasion-inquiry-button" onClick={() => open(service)}>
                   Let’s dream together <ArrowUpRight size={18} />
