@@ -342,7 +342,7 @@ export function Website({ content: c }: { content: PublicContent }) {
             </h1>
             <p className="reveal">
               {hero.description ||
-                'Thoughtfully gathered. Beautifully given. Flowers for everyday rituals and life’s extraordinary moments.'}
+                'Premium wedding, engagement and event flower decoration, beautifully crafted to make every celebration unforgettable.'}
             </p>
             <div className="hero-actions reveal">
               <a className="button botanical-button" href="#decorations">
