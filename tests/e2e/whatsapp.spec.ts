@@ -48,18 +48,22 @@ test('hero, contact section and every service use the correct encoded WhatsApp e
   expect(errors).toEqual([]);
 });
 
-test('original header Contact action remains unchanged with one desktop floating WhatsApp icon', async ({
-  page,
-}) => {
+test('mobile header uses WhatsApp while tablet and desktop retain Contact', async ({ page }) => {
   await page.goto('/?intro=0');
   for (const width of [320, 390, 431, 600, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 844 });
-    const headerAction = page.locator('.header-contact');
+    const headerAction = page.locator('.header-contact:visible');
     await expect(headerAction).toBeVisible();
-    await expect(headerAction).toHaveAttribute('href', '#contact');
-    await expect(headerAction).not.toHaveAttribute('target');
-    await expect(headerAction.locator('svg')).toHaveClass(/lucide-arrow-up-right/);
-    await expect(headerAction).toHaveText(width <= 700 ? /Contact/ : /Let’s talk flowers/);
+    if (width <= 700) {
+      await expect(headerAction).toHaveText('WhatsApp');
+      checkWhatsApp(await headerAction.getAttribute('href'));
+      await expect(headerAction).toHaveAttribute('target', '_blank');
+    } else {
+      await expect(headerAction).toHaveAttribute('href', '#contact');
+      await expect(headerAction).not.toHaveAttribute('target');
+      await expect(headerAction.locator('svg')).toHaveClass(/lucide-arrow-up-right/);
+      await expect(headerAction).toHaveText(/Let’s talk flowers/);
+    }
     await expect(page.locator('.mobile-contact-bar')).toHaveCount(0);
     const floating = page.locator('.whatsapp-floating');
     await expect(floating).toHaveCount(1);
@@ -75,8 +79,10 @@ test('original header Contact action remains unchanged with one desktop floating
       await expect(dock).toBeVisible();
       await expect(dock.getByRole('link', { name: 'Home', exact: true })).toBeVisible();
     }
-    await headerAction.click();
-    await expect(page.locator('#contact')).toBeInViewport();
+    if (width > 700) {
+      await headerAction.click();
+      await expect(page.locator('#contact')).toBeInViewport();
+    }
     await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
   }
 });

@@ -489,11 +489,19 @@ body {
 }
 @media (max-width: 459px) {
   .website .mobile-dock {
+    display: grid;
+    grid-template-columns:
+      minmax(0, 0.85fr) minmax(0, 0.85fr) minmax(0, 1.55fr)
+      minmax(0, 1.3fr) minmax(0, 0.7fr);
+    padding: 5px;
     background: #f7f1ecf5;
     border-color: var(--lux-border);
     box-shadow: 0 8px 32px #1111111a;
   }
   .website .mobile-dock .dock-item {
+    height: 50px;
+    gap: 3px;
+    font-size: 10.5px;
     color: var(--lux-black) !important;
   }
   .website .mobile-dock .dock-item.is-active {
@@ -1877,5 +1885,104 @@ body:has(dialog[open], .home-entrance-content[inert]) .public-contact-controls {
   .public-contact-controls *::after {
     transition: none !important;
     transform: none !important;
+  }
+}
+
+/* Phones keep WhatsApp in the existing header contact position. */
+.website .site-header .header-whatsapp-mobile {
+  display: none;
+}
+@media (max-width: 700px) {
+  .website .site-header .header-contact-standard {
+    display: none;
+  }
+  .website .site-header .header-whatsapp-mobile {
+    display: inline-flex;
+  }
+}
+
+/* A subtle readability increase for public website text on phones. */
+@media (max-width: 700px) {
+  .website .hero h1 {
+    font-size: clamp(43px, calc(11.3vw + 1px), 75px);
+  }
+  .website h2 {
+    font-size: clamp(39px, calc(9.7vw + 1px), 53px);
+  }
+  .website :is(.section-top, .about-copy, .pooja-copy, .contact) h2 {
+    font-size: clamp(33px, calc(8.3vw + 1px), 47px);
+  }
+  .website .event-feature h3 {
+    font-size: clamp(33px, calc(8vw + 1px), 45px);
+  }
+  .website .why h3 {
+    font-size: 21px;
+  }
+  .website :is(.hero-copy, .about-copy, .pooja-copy, .contact) p,
+  .website .faq-section details p,
+  .website .occasion-gallery-content > p {
+    font-size: 14px;
+  }
+  .website .event-feature-copy > p {
+    font-size: 13px;
+  }
+  .website :is(.why, .testimonials) p {
+    font-size: 12px;
+  }
+  .website .eyebrow,
+  .website .hero-caption,
+  .website .scroll-note {
+    font-size: 11px;
+  }
+  .website :is(.pooja-tags span, .pooja-copy > small) {
+    font-size: 10px;
+  }
+  .website .button,
+  .website .hero-actions > a,
+  .website .text-link,
+  .website .section-pad .text-link,
+  .website .decorations .occasion-actions .button,
+  .website .occasion-gallery-content :is(.occasion-back, .occasion-gallery-controls button) {
+    font-size: 13px;
+  }
+  .website .faq-section summary {
+    font-size: 13px;
+  }
+  .website .decorations .event-tabs button {
+    font-size: 11px;
+  }
+  .website .header-whatsapp-mobile {
+    font-size: 12px;
+  }
+  .website .contact-details > :is(span, a, address) {
+    font-size: 12px;
+  }
+  .website .contact-details > .text-link {
+    font-size: 13px;
+  }
+  .website .inquiry-form label,
+  .website .inquiry-dialog .form-grid > label {
+    font-size: 13px;
+  }
+  .website .inquiry-form .consent {
+    font-size: 12px;
+  }
+  .website .inquiry-form .privacy-note {
+    font-size: 10px !important;
+  }
+  .website footer :is(.footer-nav a, .footer-top > a) {
+    font-size: 12px;
+  }
+  .website footer .footer-link-title {
+    font-size: 10px;
+  }
+  .website .footer-bottom {
+    font-size: 11px;
+  }
+  .website .inquiry-dialog h2 {
+    font-size: clamp(27px, calc(3vw + 1px), 35px);
+  }
+  .website .occasion-gallery-content h2 {
+    font-size: clamp(26px, calc(4vw + 1px), 43px);
   }
 }

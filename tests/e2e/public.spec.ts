@@ -454,10 +454,10 @@ test('tablet header centres its logo and navigation links are readable and usabl
     const menu = header.getByRole('button', { name: 'Open menu' });
     await expect(menu).toBeVisible();
     await expect(header.locator('.brand-logo')).toBeVisible();
-    await expect(header.locator('.header-contact')).toBeVisible();
+    await expect(header.locator('.header-contact:visible')).toBeVisible();
     expect(
       await header.evaluate((el) => {
-        const contact = el.querySelector('.header-contact')!.getBoundingClientRect();
+        const contact = [...el.querySelectorAll('.header-contact')].find((link) => link.getClientRects().length > 0)!.getBoundingClientRect();
         const menu = el.querySelector('.mobile-menu')!.getBoundingClientRect();
         const logo = el.querySelector('.wordmark')!.getBoundingClientRect();
         if (innerWidth >= 701)
