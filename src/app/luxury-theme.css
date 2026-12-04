@@ -2,6 +2,7 @@
 :root {
   --lux-pearl: #f7f1ec;
   --lux-nude: #eadfd8;
+  --brand-charcoal: #383433;
   --lux-black: #111111;
   --lux-rose: #b88a78;
   --lux-dusty: #cfa295;
@@ -78,7 +79,7 @@ body {
   font-size: 12px;
 }
 .website .site-header .brand-logo {
-  filter: brightness(0);
+  filter: url(#brand-charcoal-logo);
 }
 .website .site-header nav a:is(:hover, :focus-visible, [aria-current='location']) {
   color: var(--lux-text);
@@ -939,10 +940,31 @@ body {
     font-size: 10px;
   }
   .website .decorations .event-feature {
-    min-height: 510px;
+    min-height: 610px;
+    background: var(--lux-black);
+  }
+  .website .decorations .event-feature > .section-image-viewport {
+    position: absolute;
+    inset: 0;
+  }
+  .website .decorations .event-feature > .section-image-viewport img {
+    height: 100%;
+    object-fit: cover;
+    object-position: 72% center;
+    filter: brightness(0.8);
+  }
+  .website .decorations .event-overlay {
+    display: block;
+    background: linear-gradient(
+      180deg,
+      #11111114 0%,
+      #11111155 24%,
+      #111111c7 53%,
+      #111111eb 100%
+    );
   }
   .website .event-feature-copy {
-    padding: 30px 24px;
+    padding: clamp(155px, 42vw, 210px) 24px 30px;
   }
   .website .event-feature h3 {
     font-size: clamp(32px, 8vw, 44px);
@@ -1652,4 +1674,138 @@ body {
   background: var(--lux-rose);
   border-color: var(--lux-rose);
   color: var(--lux-black);
+}
+
+/* Navigation remains readable at every width, including tablet dialogs. */
+.website .mobile-nav[open] {
+  background: var(--lux-pearl);
+  color: var(--lux-black);
+  border-color: var(--lux-border);
+}
+.website .mobile-nav > a {
+  color: var(--lux-black);
+}
+.website .mobile-nav > a:is(:hover, :focus-visible) {
+  color: var(--lux-text);
+  background: var(--lux-nude);
+}
+.website .mobile-nav .dialog-close {
+  background: var(--lux-nude) !important;
+  color: var(--lux-black);
+}
+@media (min-width: 460px) and (max-width: 1050px) {
+  .website .site-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    column-gap: 16px;
+    padding: 18px 28px;
+  }
+  .website .site-header .brand-logo {
+    width: clamp(180px, 23vw, 220px);
+  }
+  .website .site-header .header-contact {
+    justify-self: end;
+  }
+  .website .mobile-nav[open] {
+    inset: 16px 16px 16px auto;
+    width: min(420px, calc(100vw - 32px));
+    height: calc(100svh - 32px);
+    max-height: calc(100svh - 32px);
+    max-width: calc(100vw - 32px);
+    margin: 0;
+    padding: 82px 28px 28px;
+    justify-content: flex-start;
+    gap: 8px;
+    border-radius: 18px;
+  }
+  .website .mobile-nav[open]::before {
+    content: 'Explore Umiya';
+    font: 400 23px/1.3 var(--font-display);
+    margin-bottom: 16px;
+  }
+  .website .mobile-nav > a {
+    min-height: 52px;
+    font-size: 22px;
+    padding: 10px 12px;
+    border-radius: 8px;
+  }
+  .website .mobile-nav .dialog-close {
+    top: 18px;
+    right: 18px;
+  }
+}
+@media (min-width: 701px) and (max-width: 1050px) {
+  .website .decorations {
+    display: block;
+  }
+  .website .decorations .event-tabs {
+    flex-direction: row;
+    gap: 10px;
+    margin-bottom: 18px;
+    padding-bottom: 6px;
+    max-height: none;
+  }
+  .website .decorations .event-tabs button {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  .website .decorations .event-feature {
+    min-height: 560px;
+  }
+  .website .decorations .event-feature img {
+    object-position: 70% center;
+  }
+  .website .decorations .event-feature-copy {
+    padding: 40px 36px;
+    max-width: 570px;
+  }
+}
+
+/* Editorial tablet header: balanced outer columns keep the logo truly centred. */
+.contact-label-tablet {
+  display: none;
+}
+@media (min-width: 701px) and (max-width: 1050px) {
+  .website .site-header {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    min-height: 100px;
+  }
+  .website .site-header .wordmark {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: center;
+  }
+  .website .site-header .brand-logo {
+    width: clamp(200px, 27vw, 260px);
+  }
+  .website .site-header .mobile-menu {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: start;
+  }
+  .website .site-header .header-contact {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: end;
+    padding: 6px 0;
+    border: 0;
+    border-bottom: 1px solid var(--lux-rose);
+    border-radius: 0;
+    background: transparent;
+    color: var(--lux-black);
+    font-size: 12px;
+  }
+  .website .site-header .header-contact:is(:hover, :focus-visible) {
+    background: transparent;
+    color: var(--lux-muted);
+  }
+  .website .site-header .contact-label-mobile {
+    display: none;
+  }
+  .website .site-header .contact-label-tablet {
+    display: inline;
+  }
+  .website .mobile-nav[open] {
+    inset: 16px auto 16px 16px;
+  }
 }

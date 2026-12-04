@@ -3,7 +3,7 @@
 import { getImageProps } from 'next/image';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-export const occasionBannerSizes = '(min-width: 701px) 72vw, 100vw';
+export const occasionBannerSizes = '(min-width: 1051px) 72vw, 100vw';
 
 /** Keep the current occasion intact until the next responsive image is decoded. */
 export function useOccasionSelection(covers: Record<string, string>) {

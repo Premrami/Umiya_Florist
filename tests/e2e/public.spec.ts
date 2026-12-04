@@ -401,3 +401,107 @@ test('a failed occasion photo keeps the current banner and can be retried', asyn
     release();
   }
 });
+
+test('responsive occasion cards keep background photos behind readable copy without overflow', async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== 'mobile', 'Mobile layout regression');
+  for (const width of [320, 431, 768, 1024]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/?intro=0');
+    const tabs = page.locator('.event-tabs button');
+    const names = await tabs.allTextContents();
+    expect(names).toHaveLength(9);
+    const banner = page.locator('.event-feature');
+    for (const name of names) {
+      await page.getByRole('button', { name: name.trim(), exact: true }).click();
+      await expect(banner.locator('img')).toHaveAttribute(
+        'alt',
+        name.trim() + ' floral decoration',
+      );
+      await banner.locator('img').evaluate((image: HTMLImageElement) => image.decode());
+      const layout = await banner.evaluate((card) => {
+        const photo = card.querySelector('img')!;
+        const frame = card.querySelector('.section-image-viewport')!.getBoundingClientRect();
+        const copy = card.querySelector('.event-feature-copy')!.getBoundingClientRect();
+        return {
+          fit: getComputedStyle(photo).objectFit,
+          brightness: getComputedStyle(photo).filter,
+          background: frame.top <= copy.top && frame.bottom >= copy.bottom - 1,
+          inside: frame.left >= 0 && frame.right <= innerWidth,
+          overflow: document.documentElement.scrollWidth > innerWidth,
+        };
+      });
+      expect(layout).toEqual({
+        fit: 'cover',
+        brightness: width <= 700 ? 'brightness(0.8)' : 'brightness(0.6)',
+        background: true,
+        inside: true,
+        overflow: false,
+      });
+    }
+  }
+});
+
+test('tablet header centres its logo and navigation links are readable and usable', async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'Tablet viewport regression');
+  for (const width of [600, 701, 768, 820, 1024, 1050]) {
+    await page.setViewportSize({ width, height: 840 });
+    await page.goto('/?intro=0');
+    const header = page.locator('.site-header');
+    const menu = header.getByRole('button', { name: 'Open menu' });
+    await expect(menu).toBeVisible();
+    await expect(header.locator('.brand-logo')).toBeVisible();
+    await expect(header.locator('.header-contact')).toBeVisible();
+    expect(
+      await header.evaluate((el) => {
+        const contact = el.querySelector('.header-contact')!.getBoundingClientRect();
+        const menu = el.querySelector('.mobile-menu')!.getBoundingClientRect();
+        const logo = el.querySelector('.wordmark')!.getBoundingClientRect();
+        if (innerWidth >= 701)
+          return (
+            Math.abs((logo.left + logo.right) / 2 - innerWidth / 2) < 1 &&
+            menu.right < logo.left &&
+            contact.left > logo.right &&
+            contact.right <= innerWidth
+          );
+        return menu.left - contact.right <= 20 && menu.right <= innerWidth;
+      }),
+    ).toBe(true);
+    if (width >= 701)
+      await expect(header.getByRole('link', { name: 'Let’s talk flowers' })).toBeVisible();
+    await menu.click();
+    const dialog = page.getByRole('dialog', { name: 'Navigation', exact: true });
+    await expect(dialog).toBeVisible();
+    for (const name of [
+      'Home',
+      'About',
+      'Pooja Flowers',
+      'Decorations',
+      'Testimonials',
+      'Contact',
+    ]) {
+      const link = dialog.getByRole('link', { name, exact: true });
+      await expect(link).toBeVisible();
+      expect(await link.evaluate((el) => getComputedStyle(el).color)).toBe('rgb(17, 17, 17)');
+    }
+    expect(await dialog.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
+      'rgb(247, 241, 236)',
+    );
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(menu).toBeFocused();
+    await menu.click();
+    await page
+      .getByRole('dialog', { name: 'Navigation', exact: true })
+      .getByRole('link', { name: 'Decorations', exact: true })
+      .click();
+    await expect(page.getByRole('dialog', { name: 'Navigation', exact: true })).toHaveCount(0);
+    await expect(page).toHaveURL(/#decorations$/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+  }
+});

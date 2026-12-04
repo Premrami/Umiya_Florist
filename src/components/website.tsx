@@ -268,6 +268,7 @@ export function Website({ content: c }: { content: PublicContent }) {
         >
           <span className="contact-label-desktop">Let’s talk flowers</span>
           <span className="contact-label-mobile">Contact</span>
+          <span className="contact-label-tablet">Let’s talk flowers</span>
           <ArrowUpRight size={17} />
         </a>
         <button
