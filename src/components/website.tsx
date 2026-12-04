@@ -2,6 +2,7 @@
 import Image from 'next/image';
 import { occasionBannerSizes, useOccasionSelection } from './use-occasion-selection';
 import { FormInput } from './form-input';
+import { INQUIRY_EMAIL_ERROR, optionalInquiryEmailSchema } from '@/lib/email-validation';
 import { WhatsAppIcon, WhatsAppLink } from './whatsapp-link';
 import { DetailJourney } from './detail-journey';
 import { InquirySuccess } from './inquiry-success';
@@ -736,6 +737,11 @@ export function Website({ content: c }: { content: PublicContent }) {
     </div>
   );
 }
+function validateInquiryEmail(input: HTMLInputElement) {
+  const result = optionalInquiryEmailSchema.safeParse(input.value);
+  input.setCustomValidity(result.success ? '' : INQUIRY_EMAIL_ERROR);
+  return result;
+}
 function InquiryForm({ type, compact = false }: { type: string; compact?: boolean }) {
   const [busy, setBusy] = useState(false),
     [status, setStatus] = useState(''),
@@ -767,6 +773,17 @@ function InquiryForm({ type, compact = false }: { type: string; compact?: boolea
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (submitting.current) return;
+    const email = e.currentTarget.elements.namedItem('email');
+    if (email instanceof HTMLInputElement) {
+      const result = validateInquiryEmail(email);
+      if (!result.success) {
+        email.setAttribute('aria-invalid', 'true');
+        email.reportValidity();
+        email.focus();
+        return;
+      }
+      email.value = result.data ?? '';
+    }
     submitting.current = true;
     setBusy(true);
     setStatus('');
@@ -852,7 +869,18 @@ function InquiryForm({ type, compact = false }: { type: string; compact?: boolea
         {!compact && (
           <label>
             Email (optional)
-            <FormInput name="email" type="email" autoComplete="email" />
+            <FormInput
+              name="email"
+              type="email"
+              autoComplete="email"
+              maxLength={254}
+              onChange={(event) => validateInquiryEmail(event.currentTarget)}
+              onBlur={(event) => {
+                event.currentTarget.value = event.currentTarget.value.trim();
+                validateInquiryEmail(event.currentTarget);
+              }}
+              onInvalid={(event) => event.currentTarget.setAttribute('aria-invalid', 'true')}
+            />
           </label>
         )}
         {custom && (

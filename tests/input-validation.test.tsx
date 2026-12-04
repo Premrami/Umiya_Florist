@@ -14,6 +14,26 @@ const inquiry = {
   idempotency_key: '12345678-1234-4234-8234-123456789012',
 };
 describe('input validation', () => {
+  it('rejects malformed enquiry emails and normalizes valid optional email addresses', () => {
+    for (const email of [
+      'name@gmail',
+      'plain-text',
+      'name@@example.com',
+      '.name@example.com',
+      'name..test@example.com',
+      'name@example..com',
+      'name@-example.com',
+      'name test@example.com',
+      'a'.repeat(255) + '@example.com',
+    ])
+      expect(inquirySchema.safeParse({ ...inquiry, email }).success).toBe(false);
+    for (const email of ['', undefined, 'name@example.com', 'first.last+event@example.co.in'])
+      expect(inquirySchema.safeParse({ ...inquiry, email }).success).toBe(true);
+    expect(inquirySchema.parse({ ...inquiry, email: '  name@example.com  ' }).email).toBe(
+      'name@example.com',
+    );
+    expect(inquirySchema.parse({ ...inquiry, email: '   ' }).email).toBe('');
+  });
   it('normalizes phone formatting and rejects alphabetic or misplaced plus characters at the API', () => {
     expect(phoneSchema.parse('+91 (98765) 43210')).toBe('+919876543210');
     for (const phone of [

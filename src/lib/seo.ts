@@ -3,6 +3,12 @@ import { postalAddress } from './business-details';
 
 import { isPreviewDeployment, publicSiteOrigin } from './public-origin.mjs';
 export { publicSiteOrigin } from './public-origin.mjs';
+
+export const homePageSeo = {
+  title: 'Umiya Florist | Wedding & Event Flower Decoration',
+  description:
+    'Premium wedding, engagement, birthday and event flower decoration by Umiya Florist. Based in Ahmedabad. Get a customized quote for your celebration.',
+};
 export function publicPageMetadata(title: string, description: string, path = '/'): Metadata {
   const origin = publicSiteOrigin();
   const url = origin ? new URL(path, origin).href : undefined;

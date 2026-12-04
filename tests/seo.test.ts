@@ -3,12 +3,27 @@ import nextConfig from '../next.config';
 import { launchChecks } from '../src/lib/readiness';
 import {
   businessStructuredData,
+  homePageSeo,
   publicPageMetadata,
   publicSiteOrigin,
   serializeJsonLd,
 } from '../src/lib/seo';
 afterEach(() => vi.unstubAllEnvs());
 describe('production SEO', () => {
+  it('uses the requested wedding and event copy for search and social metadata', () => {
+    vi.stubEnv('NEXT_PUBLIC_APP_URL', 'https://umiyaflorist.netlify.app/');
+    const title = 'Umiya Florist | Wedding & Event Flower Decoration';
+    const description =
+      'Premium wedding, engagement, birthday and event flower decoration by Umiya Florist. Based in Ahmedabad. Get a customized quote for your celebration.';
+    const metadata = publicPageMetadata(homePageSeo.title, homePageSeo.description);
+    expect(metadata).toMatchObject({
+      title,
+      description,
+      alternates: { canonical: 'https://umiyaflorist.netlify.app/' },
+      openGraph: { title, description, url: 'https://umiyaflorist.netlify.app/' },
+      twitter: { card: 'summary_large_image', title, description },
+    });
+  });
   it('never emits a canonical for local/private origins', () => {
     for (const value of [
       '',

@@ -5,14 +5,7 @@ test.beforeEach(async ({ page }) => {
 test('public sections, anchor targets and readable server content', async ({ page }) => {
   await page.goto('/?intro=0');
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
-  for (const id of [
-    'home',
-    'about',
-    'pooja',
-    'decorations',
-    'testimonials',
-    'contact',
-  ])
+  for (const id of ['home', 'about', 'pooja', 'decorations', 'testimonials', 'contact'])
     await expect(page.locator('#' + id)).toHaveCount(1);
   await expect(page.locator('#flowers')).toHaveCount(0);
   await expect(page.locator('#work')).toHaveCount(0);
@@ -270,11 +263,34 @@ for (const kind of ['daily', 'event'] as const) {
       await expect(guests).toHaveValue('25');
       await dialog.getByLabel('Approximate budget (₹)').fill('2500.50');
     }
+    const email = dialog.getByLabel('Email (optional)', { exact: true });
+    for (const invalidEmail of [
+      'name@gmail',
+      'name@@example.com',
+      'name..test@example.com',
+      'name@example..com',
+    ]) {
+      await email.fill(invalidEmail);
+      await send.click();
+      expect(submissions).toHaveLength(0);
+      await expect(email).toBeFocused();
+      expect(await email.evaluate((input: HTMLInputElement) => input.checkValidity())).toBe(false);
+      expect(await email.evaluate((input: HTMLInputElement) => input.validationMessage)).toContain(
+        'name@example.com',
+      );
+    }
+    await email.fill('');
+    expect(await email.evaluate((input: HTMLInputElement) => input.checkValidity())).toBe(true);
+    await email.fill('  first.last+event@example.co.in  ');
+    await email.blur();
+    await expect(email).toHaveValue('first.last+event@example.co.in');
+    expect(await email.evaluate((input: HTMLInputElement) => input.checkValidity())).toBe(true);
     await send.click();
     await expect(page.getByRole('dialog', { name: 'Inquiry sent', exact: true })).toBeVisible();
     expect(submissions).toHaveLength(1);
     expect(submissions[0]).toMatchObject({
       name: 'Audit fixture',
+      email: 'first.last+event@example.co.in',
       phone: '+919876543210',
       marketing_consent: false,
       ...(kind === 'daily'
@@ -457,7 +473,9 @@ test('tablet header centres its logo and navigation links are readable and usabl
     await expect(header.locator('.header-contact:visible')).toBeVisible();
     expect(
       await header.evaluate((el) => {
-        const contact = [...el.querySelectorAll('.header-contact')].find((link) => link.getClientRects().length > 0)!.getBoundingClientRect();
+        const contact = [...el.querySelectorAll('.header-contact')]
+          .find((link) => link.getClientRects().length > 0)!
+          .getBoundingClientRect();
         const menu = el.querySelector('.mobile-menu')!.getBoundingClientRect();
         const logo = el.querySelector('.wordmark')!.getBoundingClientRect();
         if (innerWidth >= 701)

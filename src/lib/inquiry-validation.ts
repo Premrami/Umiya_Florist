@@ -1,10 +1,11 @@
 import { z } from 'zod';
 import { phoneSchema } from './phone-validation';
+import { optionalInquiryEmailSchema } from './email-validation';
 export const inquirySchema = z
   .object({
     name: z.string().trim().min(2).max(100),
     phone: phoneSchema,
-    email: z.union([z.email(), z.literal('')]).optional(),
+    email: optionalInquiryEmailSchema,
     type: z.string().min(1).max(100),
     message: z.string().trim().min(5).max(3000),
     idempotency_key: z.uuid(),

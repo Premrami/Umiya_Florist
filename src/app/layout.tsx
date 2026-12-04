@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { homePageSeo } from '@/lib/seo';
 import localFont from 'next/font/local';
 import { WebVitals } from '@/components/web-vitals';
 import { PublicContactControls } from '@/components/public-contact-controls';
@@ -30,10 +31,7 @@ const bodyFont = localFont({
   display: 'swap',
   weight: '100 900',
 });
-export const metadata: Metadata = {
-  title: 'Umiya Florist',
-  description: 'Bouquets, daily pooja flowers, and event decorations in Ahmedabad.',
-};
+export const metadata: Metadata = homePageSeo;
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${displayFont.variable} ${bodyFont.variable}`}>
