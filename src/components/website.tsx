@@ -2,6 +2,7 @@
 import Image from 'next/image';
 import { occasionBannerSizes, useOccasionSelection } from './use-occasion-selection';
 import { FormInput } from './form-input';
+import { WhatsAppIcon, WhatsAppLink } from './whatsapp-link';
 import { DetailJourney } from './detail-journey';
 import { InquirySuccess } from './inquiry-success';
 import { OccasionGallery } from './occasion-gallery';
@@ -261,16 +262,12 @@ export function Website({ content: c }: { content: PublicContent }) {
             </a>
           ))}
         </nav>
-        <a
-          className="header-contact"
-          href="#contact"
-          aria-current={activeSection === 'contact' ? 'location' : undefined}
-        >
-          <span className="contact-label-desktop">Let’s talk flowers</span>
-          <span className="contact-label-mobile">Contact</span>
-          <span className="contact-label-tablet">Let’s talk flowers</span>
-          <ArrowUpRight size={17} />
-        </a>
+        <WhatsAppLink className="header-contact" aria-label="WhatsApp enquiry">
+          <span className="contact-label-desktop">WhatsApp</span>
+          <span className="contact-label-mobile">WhatsApp</span>
+          <span className="contact-label-tablet">WhatsApp</span>
+          <WhatsAppIcon width="17" height="17" />
+        </WhatsAppLink>
         <button
           className="mobile-menu"
           aria-label="Open menu"
@@ -342,9 +339,9 @@ export function Website({ content: c }: { content: PublicContent }) {
                 Explore our occasions <ArrowUpRight size={18} />
                 <Botanical />
               </a>
-              <a className="text-link" href="#decorations">
-                Plan your decoration <MoveRight size={18} />
-              </a>
+              <WhatsAppLink className="text-link" aria-label="Get a Free Quote on WhatsApp">
+                Get a Free Quote <MoveRight size={18} />
+              </WhatsAppLink>
             </div>
             <div className="hero-caption reveal">
               <span className="tiny-star">✳</span>
@@ -536,9 +533,13 @@ export function Website({ content: c }: { content: PublicContent }) {
               </p>
               {imageError && <p role="status">{imageError}</p>}
               <div className="occasion-actions">
-                <button className="button occasion-inquiry-button" onClick={() => open(service)}>
-                  Let’s dream together <ArrowUpRight size={18} />
-                </button>
+                <WhatsAppLink
+                  className="button occasion-inquiry-button"
+                  occasion={service}
+                  aria-label={`Enquire about ${service} on WhatsApp`}
+                >
+                  Let’s dream together <WhatsAppIcon width="18" height="18" />
+                </WhatsAppLink>
                 <button
                   className="button light occasion-gallery-button"
                   onClick={(event) => {
@@ -651,15 +652,10 @@ export function Website({ content: c }: { content: PublicContent }) {
               {c.settings.hours && <p>{c.settings.hours}</p>}
               {c.settings.email && <a href={'mailto:' + c.settings.email}>{c.settings.email}</a>}
               {c.settings.phone && <a href={'tel:' + c.settings.phone}>{c.settings.phone}</a>}
-              {c.settings.whatsapp && (
-                <a
-                  target="_blank"
-                  rel="noreferrer"
-                  href={'https://wa.me/' + c.settings.whatsapp.replace(/\D/g, '')}
-                >
-                  Chat on WhatsApp ↗
-                </a>
-              )}
+              <WhatsAppLink className="text-link contact-whatsapp-link">
+                <WhatsAppIcon width="18" height="18" /> Chat on WhatsApp{' '}
+                <ArrowUpRight size={16} aria-hidden="true" />
+              </WhatsAppLink>
             </div>
           </div>
           <InquiryForm type="General" compact />
@@ -689,7 +685,6 @@ export function Website({ content: c }: { content: PublicContent }) {
             ))}
             <div className="footer-link-group footer-contact">
               <p className="footer-link-title">Contact us</p>
-              <a href="tel:+919327048875">Pankaj Rami · +91 93270 48875</a>
               <a href="tel:+919624134939">Prem Rami · +91 96241 34939</a>
               <a className="footer-email" href="mailto:umiyaflorist@gmail.com">
                 Email: umiyaflorist@gmail.com

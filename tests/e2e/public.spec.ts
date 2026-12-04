@@ -42,15 +42,15 @@ test('inquiry errors, retry, duplicate prevention and success without live submi
     });
   });
   await page.goto('/?intro=0');
-  await page
-    .getByRole('button', { name: 'Something uniquely yours? Build a bouquet inquiry' })
-    .click();
+  await page.getByRole('button', { name: 'Plan your event', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Flower inquiry', exact: true });
   await dialog.getByLabel('Your name').fill('Audit test');
   await dialog.getByLabel('Phone number').fill('+91abc9876543210');
   await expect(dialog.getByLabel('Phone number')).toHaveValue('+919876543210');
-  for (const label of ['Occasion', 'Flowers', 'Colour palette', 'Bouquet size', 'Wrapping'])
-    await dialog.getByLabel(label, { exact: true }).selectOption({ index: 1 });
+  await dialog.getByLabel('Event type', { exact: true }).fill('Wedding');
+  await dialog.getByLabel('Venue / location').fill('Audit venue');
+  await dialog.getByLabel('Event date').fill('2099-12-31');
+  await dialog.getByLabel('Preferred contact', { exact: true }).selectOption('WhatsApp');
   await dialog
     .getByLabel('Tell us a little more')
     .fill('Test data only — do not send to a provider.');
@@ -471,7 +471,7 @@ test('tablet header centres its logo and navigation links are readable and usabl
       }),
     ).toBe(true);
     if (width >= 701)
-      await expect(header.getByRole('link', { name: 'Let’s talk flowers' })).toBeVisible();
+      await expect(header.getByRole('link', { name: 'WhatsApp enquiry' })).toBeVisible();
     await menu.click();
     const dialog = page.getByRole('dialog', { name: 'Navigation', exact: true });
     await expect(dialog).toBeVisible();

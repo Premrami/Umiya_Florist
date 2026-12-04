@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import localFont from 'next/font/local';
 import { WebVitals } from '@/components/web-vitals';
+import { PublicContactControls } from '@/components/public-contact-controls';
+import { Suspense } from 'react';
 import './globals.css';
 import './brand-theme.css';
 import './luxury-theme.css';
@@ -36,7 +38,13 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${displayFont.variable} ${bodyFont.variable}`}>
       <body>
-        <svg width="0" height="0" aria-hidden="true" focusable="false" style={{ position: 'absolute' }}>
+        <svg
+          width="0"
+          height="0"
+          aria-hidden="true"
+          focusable="false"
+          style={{ position: 'absolute' }}
+        >
           <defs>
             <filter id="brand-charcoal-logo" colorInterpolationFilters="sRGB">
               <feFlood floodColor="var(--brand-charcoal)" result="ink" />
@@ -45,6 +53,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           </defs>
         </svg>
         {children}
+        <Suspense fallback={null}>
+          <PublicContactControls />
+        </Suspense>
         {process.env.NEXT_PUBLIC_ENABLE_WEB_VITALS === 'true' && <WebVitals />}
       </body>
     </html>
