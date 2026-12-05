@@ -50,6 +50,9 @@ export function DecorationCard({
               'Anniversaries',
               'Corporate Events',
               'Home Decorations',
+              'Artificial Flowers',
+              'Balloon Decorations',
+              'Custom Events',
             ].includes(occasion)
               ? 100
               : undefined

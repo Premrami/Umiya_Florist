@@ -12,7 +12,7 @@ export default async function Page() {
   const { settings } = await publicContent();
   const ready = privacyNoticeReady(settings);
   return (
-    <main className="error-page">
+    <main className="error-page privacy-page">
       <Link href="/">← Umiya Florist</Link>
       <h1 style={{ marginTop: 40 }}>Your privacy matters.</h1>
       <p>

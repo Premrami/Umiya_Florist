@@ -8,6 +8,7 @@ import './globals.css';
 import './brand-theme.css';
 import './luxury-theme.css';
 import './studio-theme.css';
+import './public-responsive.css';
 const displayFont = localFont({
   src: [
     {
@@ -31,7 +32,38 @@ const bodyFont = localFont({
   display: 'swap',
   weight: '100 900',
 });
-export const metadata: Metadata = homePageSeo;
+export const metadata: Metadata = {
+  ...homePageSeo,
+  icons: {
+    icon: [
+      ...[16, 32, 48].map((size, index) => ({
+        url: `/icon${index + 1}.png?v=23b16896f855`,
+        type: 'image/png',
+        sizes: `${size}x${size}`,
+        media: '(prefers-color-scheme: light)',
+      })),
+      {
+        url: '/icon.svg?v=23b16896f855',
+        type: 'image/svg+xml',
+        sizes: 'any',
+        media: '(prefers-color-scheme: light)',
+      },
+      ...[16, 32, 48].map((size) => ({
+        url: `/favicon-dark-${size}.png?v=c36ba78abb20`,
+        type: 'image/png',
+        sizes: `${size}x${size}`,
+        media: '(prefers-color-scheme: dark)',
+      })),
+      {
+        url: '/favicon-dark.svg?v=c36ba78abb20',
+        type: 'image/svg+xml',
+        sizes: 'any',
+        media: '(prefers-color-scheme: dark)',
+      },
+    ],
+    apple: [{ url: '/apple-icon.png?v=5faa92223997', sizes: '180x180', type: 'image/png' }],
+  },
+};
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${displayFont.variable} ${bodyFont.variable}`}>

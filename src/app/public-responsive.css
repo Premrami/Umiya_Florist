@@ -1,0 +1,397 @@
+/* Public layout tokens. Keep root sizing and Studio styles independent. */
+.website,
+.privacy-page {
+  --page-gutter: 16px;
+  --content-max: 1440px;
+  --content-inset: max(
+    var(--page-gutter),
+    calc((100% - var(--content-max)) / 2 + var(--page-gutter))
+  );
+}
+@media (min-width: 768px) {
+  .website,
+  .privacy-page {
+    --page-gutter: 24px;
+  }
+}
+@media (min-width: 1280px) {
+  .website,
+  .privacy-page {
+    --page-gutter: 32px;
+  }
+}
+@media (min-width: 1440px) {
+  .website,
+  .privacy-page {
+    --page-gutter: 40px;
+  }
+}
+@media (min-width: 1920px) {
+  .website,
+  .privacy-page {
+    --page-gutter: 48px;
+  }
+}
+
+/* Full-bleed section surfaces with one shared, centred inner content width.
+   The equivalent 1440px border-box container is expressed as insets to avoid
+   extra wrappers and double padding inside existing grid sections. */
+.website .site-header,
+.website main > .section-pad,
+.website main > .pooja,
+.website footer {
+  width: 100%;
+  margin-inline: auto;
+  padding-inline: var(--content-inset);
+  box-sizing: border-box;
+}
+.website :is(.about-copy, .pooja-copy, .contact) > p {
+  max-width: 50ch;
+}
+.website :is(.button, .text-link) {
+  max-width: 100%;
+}
+.website :is(.button, .text-link) svg {
+  flex-shrink: 0;
+}
+.website .site-header {
+  gap: 24px;
+}
+.website .site-header nav {
+  gap: clamp(18px, 1.65vw, 26px);
+  white-space: nowrap;
+}
+.website .site-header .header-contact {
+  white-space: nowrap;
+}
+.website .site-header .brand-logo {
+  max-width: 100%;
+}
+.website main > section[id] {
+  scroll-margin-top: 32px;
+}
+
+/* Content-driven hero height keeps both actions available at high zoom. */
+.website .hero {
+  height: auto;
+  min-height: min(810px, calc(100svh - 100px));
+}
+.website .hero-copy {
+  width: 100%;
+  max-width: var(--content-max);
+  margin-inline: auto;
+  padding: clamp(64px, 6vw, 100px) var(--page-gutter) 110px;
+}
+.website .hero h1 {
+  max-width: 13ch;
+}
+.website .hero-copy > p {
+  max-width: 42ch;
+}
+.website .hero-actions {
+  flex-wrap: wrap;
+  gap: 18px;
+}
+.website .scroll-note {
+  left: var(--content-inset);
+}
+.website .hero-edition {
+  right: var(--content-inset);
+}
+
+/* Existing text slide and grid-row button reveal remain untouched. */
+.website .decoration-card {
+  height: 550px;
+  min-height: 550px;
+}
+.website .decoration-card .occasion-actions .button {
+  overflow-wrap: anywhere;
+}
+.website .why > .detail-journey:last-child {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.website .footer-main {
+  grid-template-columns: minmax(0, 0.7fr) minmax(0, 2.3fr);
+  gap: 32px;
+}
+.website .footer-nav {
+  grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr) minmax(0, 1.6fr);
+}
+.website .footer-contact .footer-detail {
+  align-items: flex-start;
+}
+.website .footer-detail > svg {
+  margin-top: 0.3em;
+}
+
+/* Public form and dialog layout stays responsive. */
+.website .inquiry-form .form-grid :is(input, select, textarea) {
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+}
+.website .inquiry-form .form-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+.website .inquiry-form :is(.field-error, .form-error) {
+  overflow-wrap: anywhere;
+}
+.website .inquiry-dialog,
+.website .occasion-gallery-dialog {
+  max-width: calc(100% - 32px);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.website .inquiry-dialog {
+  width: min(860px, calc(100% - 32px));
+}
+.website .inquiry-dialog h2 {
+  padding-right: 44px;
+}
+.website .occasion-gallery-content h2 {
+  padding-right: 44px;
+}
+.website .inquiry-form .button {
+  white-space: normal;
+}
+
+.privacy-page {
+  width: 100%;
+  max-width: var(--content-max);
+  padding: 64px var(--page-gutter);
+  margin-inline: auto;
+}
+.privacy-page h1 {
+  overflow-wrap: anywhere;
+}
+.privacy-page :is(p, section) {
+  max-width: 68ch;
+}
+.privacy-page h2 {
+  margin-block: 32px 16px;
+}
+
+@media (min-width: 701px) and (max-width: 1199px) {
+  .website .site-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    min-height: 100px;
+  }
+  .website .site-header nav {
+    display: none;
+  }
+  .website .site-header .mobile-menu {
+    display: grid;
+    place-items: center;
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: start;
+  }
+  .website .site-header .wordmark {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: center;
+  }
+  .website .site-header .brand-logo {
+    width: clamp(200px, 23vw, 260px);
+  }
+  .website .site-header .header-contact-standard {
+    display: inline-flex;
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: end;
+    padding: 6px 0;
+    border: 0;
+    border-bottom: 1px solid var(--lux-rose);
+    border-radius: 0;
+    background: transparent;
+    color: var(--lux-black);
+  }
+  .website .contact-label-desktop,
+  .website .contact-label-mobile {
+    display: none;
+  }
+  .website .contact-label-tablet {
+    display: inline;
+  }
+  .website .header-whatsapp-mobile {
+    display: none;
+  }
+  .website .footer-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (min-width: 701px) and (max-width: 1279px) {
+  .website .contact {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .website .contact > .inquiry-form {
+    width: 100%;
+  }
+}
+@media (max-width: 767px) {
+  .website .hero-copy {
+    padding-block: 52px 160px;
+  }
+  .website .hero {
+    min-height: 0;
+  }
+  .website .hero-actions {
+    width: min(100%, 380px);
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .website .hero-actions > a {
+    justify-content: space-between;
+  }
+  .website .footer-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .website .footer-nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .website .footer-contact {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 700px) {
+  .website .site-header {
+    gap: 12px;
+  }
+  .website .site-header .brand-logo {
+    width: clamp(140px, 42vw, 195px);
+  }
+  .website .site-header .header-whatsapp-mobile {
+    padding: 10px 12px;
+    gap: 6px;
+  }
+  .website .site-header .header-whatsapp-mobile svg {
+    width: 18px;
+    height: 18px;
+  }
+  .website .inquiry-form .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .website .contact > .inquiry-form {
+    padding: 24px 16px;
+  }
+  .website .inquiry-dialog {
+    padding: 26px 18px;
+  }
+  .website .decoration-card-copy {
+    padding: 20px;
+  }
+}
+@media (max-width: 600px) {
+  .website .why > .detail-journey:last-child {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 459px) {
+  body:has(.website .mobile-dock) .back-to-top-floating {
+    right: max(16px, env(safe-area-inset-right));
+    bottom: calc(86px + env(safe-area-inset-bottom));
+  }
+}
+@media (max-height: 500px) and (max-width: 1050px) {
+  .public-contact-controls .back-to-top-floating {
+    width: 44px;
+    height: 44px;
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(12px, env(safe-area-inset-bottom));
+  }
+}
+
+@media (min-width: 1051px) {
+  .website .why > .detail-journey:last-child {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Footer hierarchy: group headings lead, links stay quiet and easy to scan. */
+.website footer .footer-link-title {
+  font-size: 14px;
+  line-height: 1.5;
+  margin-bottom: 14px;
+}
+.website footer .footer-link-group > :is(a, .footer-detail) {
+  font-size: 12px;
+}
+.website .footer-top .wordmark {
+  max-width: 100%;
+}
+.website .footer-top .brand-logo {
+  width: 260px;
+  max-width: 100%;
+}
+.website .brand-lockup {
+  display: block;
+  width: 220px;
+  max-width: 100%;
+}
+.website .footer-brand-lockup {
+  display: block;
+  width: 260px;
+  max-width: 100%;
+}
+.website .brand-image {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1430 / 300;
+  overflow: hidden;
+}
+.website .brand-image .brand-logo {
+  width: 100%;
+  max-width: none;
+}
+.website .brand-tagline {
+  display: block;
+  margin-top: 0;
+  font-family: var(--font-body);
+  font-size: 8px;
+  font-weight: 500;
+  line-height: 1.6;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--lux-rose);
+}
+
+.website .site-header .brand-tagline {
+  color: var(--brand-charcoal);
+}
+@media (min-width: 1200px) and (max-width: 1250px) {
+  .website .site-header .brand-lockup {
+    width: 205px;
+  }
+}
+@media (min-width: 701px) and (max-width: 1199px) {
+  .website .site-header .brand-lockup {
+    width: clamp(200px, 23vw, 260px);
+  }
+}
+@media (max-width: 700px) {
+  .website .site-header .brand-lockup {
+    width: clamp(140px, 42vw, 195px);
+  }
+}
+.website .brand-tagline {
+  white-space: nowrap;
+}
+@media (max-width: 430px) {
+  .website .site-header .brand-tagline {
+    letter-spacing: 0;
+  }
+}
+
+@media (min-width: 1200px) {
+  .website .site-header .header-contact-standard {
+    font-size: 12px;
+  }
+}
+
+.website .pooja-tags span {
+  font-size: 12px;
+}

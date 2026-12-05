@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test('Restored typography fits all requested viewports and preserves card artwork', async ({
+test('Restored typography fits requested viewports and preserves card artwork', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -12,19 +12,44 @@ test('Restored typography fits all requested viewports and preserves card artwor
   await expect(page.getByText('Made with feeling', { exact: false })).toHaveCount(1);
   const imageSources = await page
     .locator('.decoration-card-image')
-    .evaluateAll((images) => images.map((image) => image.getAttribute('src')));
+    .evaluateAll((images) =>
+      images.map((image) =>
+        new URL(image.getAttribute('src')!, location.origin).searchParams.get('url'),
+      ),
+    );
   const gradient = await page
     .locator('.decoration-card-overlay')
     .first()
     .evaluate((el) => getComputedStyle(el).backgroundImage);
-  for (const width of [1920, 1440, 1280, 1024, 768, 430, 390, 375, 320]) {
-    await page.setViewportSize({ width, height: 1000 });
-    await page.evaluate(() => new Promise(requestAnimationFrame));
-    await expect(page.locator('.hero-copy > p')).toHaveCSS('font-size', '14px');
-    await expect(page.locator('.hero-actions > a').first()).toHaveCSS(
-      'font-size',
-      width <= 700 ? '13px' : '12px',
-    );
+  for (const [width, height] of [
+    [2560, 1440],
+    [1920, 1080],
+    [1680, 1050],
+    [1600, 900],
+    [1440, 900],
+    [1366, 768],
+    [1280, 800],
+    [1024, 768],
+    [834, 1194],
+    [768, 1024],
+    [430, 932],
+    [414, 896],
+    [390, 844],
+    [375, 812],
+    [360, 800],
+    [320, 568],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/?intro=0');
+    await page.evaluate(() => document.fonts.ready);
+    const sizes = await page.evaluate(() => ({
+      copy: parseFloat(getComputedStyle(document.querySelector('.hero-copy > p')!).fontSize),
+      button: parseFloat(getComputedStyle(document.querySelector('.hero-actions > a')!).fontSize),
+      input: parseFloat(getComputedStyle(document.querySelector('#contact input')!).fontSize),
+    }));
+    expect(sizes.copy).toBe(14);
+    expect(sizes.button).toBe(width <= 700 ? 13 : 12);
+    expect(sizes.input).toBe(16);
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
       `${width}px horizontal overflow`,
@@ -72,7 +97,11 @@ test('Restored typography fits all requested viewports and preserves card artwor
   expect(
     await page
       .locator('.decoration-card-image')
-      .evaluateAll((images) => images.map((image) => image.getAttribute('src'))),
+      .evaluateAll((images) =>
+        images.map((image) =>
+          new URL(image.getAttribute('src')!, location.origin).searchParams.get('url'),
+        ),
+      ),
   ).toEqual(imageSources);
   await expect(
     page.getByRole('link', { name: 'Explore Our Occasions', exact: true }),

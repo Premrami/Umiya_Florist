@@ -465,6 +465,8 @@ test('desktop cards slide bottom-aligned copy upward and reveal actions with gal
 }, info) => {
   test.skip(info.project.name !== 'desktop', 'Desktop hover and keyboard regression');
   await page.goto('/?intro=0');
+  await expect(page.locator('.brand-intro')).toHaveCount(0);
+  await page.evaluate(() => document.fonts.ready);
   const card = page.getByRole('article', { name: 'Weddings', exact: true });
   await card.scrollIntoViewIfNeeded();
   await page.mouse.move(0, 0);

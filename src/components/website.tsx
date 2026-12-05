@@ -26,7 +26,6 @@ import {
   BookOpen,
   Sprout,
   ArrowUpRight,
-  ArrowDown,
   Flower2,
   Menu,
   X,
@@ -76,30 +75,42 @@ function Brand({
   name = 'Umiya Florist',
   logo,
   priority = false,
+  footer = false,
 }: {
   name?: string;
   logo?: string;
   priority?: boolean;
+  footer?: boolean;
 }) {
+  const readableTagline = !logo || logo === '/images/umiya-florist-logo.webp';
+  const image = (
+    <Image
+      className="brand-logo"
+      quality={100}
+      src={logo || '/images/umiya-florist-logo.webp'}
+      width={1430}
+      height={370}
+      alt={`${name} — Flowers for every occasion`}
+      loading={priority ? 'eager' : 'lazy'}
+      sizes={priority ? '(max-width: 459px) 190px, (max-width: 1250px) 205px, 220px' : '260px'}
+    />
+  );
   return (
     <a className="wordmark" href="#home" aria-label={`${name} — Home`}>
-      <Image
-        className="brand-logo"
-        quality={100}
-        src={logo || '/images/umiya-florist-logo.webp'}
-        width={1430}
-        height={370}
-        alt={`${name} — Flowers for every occasion`}
-        loading={priority ? 'eager' : 'lazy'}
-        sizes={
-          priority
-            ? '(max-width: 459px) 190px, (max-width: 1250px) 205px, 220px'
-            : '(max-width: 700px) 230px, 245px'
-        }
-      />
+      {readableTagline ? (
+        <span className={`brand-lockup${footer ? ' footer-brand-lockup' : ''}`}>
+          <span className="brand-image">{image}</span>
+          <span className="brand-tagline" aria-hidden="true">
+            Flowers for Every Occasion
+          </span>
+        </span>
+      ) : (
+        image
+      )}
     </a>
   );
 }
+
 function Modal({
   children,
   title,
@@ -254,8 +265,9 @@ export function Website({ content: c }: { content: PublicContent }) {
       Anniversaries: photos.anniversaryCard,
       'Corporate Events': photos.corporateCard,
       'Home Decorations': photos.homeCard,
-      'Artificial Flowers': photos.artificialBanner,
-      'Balloon Decorations': photos.balloonBanner,
+      'Artificial Flowers': photos.artificialCard,
+      'Balloon Decorations': photos.balloonCard,
+      'Custom Events': photos.customEventsCard,
     };
     return Object.fromEntries(
       occasions
@@ -273,7 +285,9 @@ export function Website({ content: c }: { content: PublicContent }) {
               (occasion === 'Birthdays' && cover === photos.birthdayBanner) ||
               (occasion === 'Anniversaries' && cover === photos.anniversaryBanner) ||
               (occasion === 'Corporate Events' && cover === photos.corporateBanner) ||
-              (occasion === 'Home Decorations' && cover === photos.homeBanner))
+              (occasion === 'Home Decorations' && cover === photos.homeBanner) ||
+              (occasion === 'Artificial Flowers' && cover === photos.artificialBanner) ||
+              (occasion === 'Balloon Decorations' && cover === photos.balloonBanner))
               ? fallback
               : cover || findOccasionService(c.services, occasion)?.image_url || photos.wedding,
           ];
@@ -453,9 +467,6 @@ export function Website({ content: c }: { content: PublicContent }) {
               </span>
             </div>
           </div>
-          <a className="scroll-note" href="#about">
-            <ArrowDown size={15} /> A little beauty awaits below
-          </a>
           <span className="hero-edition">FRESH FLOWERS. TIMELESS FEELINGS.</span>
         </section>
         <ServiceMarquee />
@@ -464,9 +475,14 @@ export function Website({ content: c }: { content: PublicContent }) {
             <div className="section-image-viewport">
               <Image
                 fill
-                src={about.image_url || photos.wedding}
+                src={
+                  about.image_url && about.image_url !== photos.wedding
+                    ? about.image_url
+                    : photos.about
+                }
                 alt="Pink and white floral arrangements decorating an elegant event table"
-                sizes="(max-width:700px) 90vw, 40vw"
+                quality={100}
+                sizes="(max-width: 700px) calc(120vw - 38.4px), (max-width: 1050px) 85vw, 1100px"
               />
             </div>
             <div className="image-stamp">
@@ -659,7 +675,7 @@ export function Website({ content: c }: { content: PublicContent }) {
       <footer>
         <div className="footer-main">
           <div className="footer-top">
-            <Brand name={c.settings.name} logo={c.settings.logo_url} />
+            <Brand name={c.settings.name} logo={c.settings.logo_url} footer />
           </div>
           <nav className="footer-nav" aria-label="Footer navigation">
             {[

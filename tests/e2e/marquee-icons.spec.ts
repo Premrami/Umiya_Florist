@@ -14,6 +14,8 @@ test('floral marquee keeps a seamless constant-speed loop without controls or ho
     await page.setViewportSize({ width, height: 900 });
     await page.mouse.move(0, 0);
     await expect(strip).toHaveCSS('font-size', width <= 700 ? '11px' : '12px');
+    await expect(strip).toHaveCSS('padding-top', '24px');
+    await expect(strip).toHaveCSS('padding-bottom', '24px');
     await expect(strip.locator('.ribbon-flower').first()).toHaveCSS(
       'width',
       width <= 700 ? '16px' : '18px',

@@ -1,5 +1,6 @@
 export const photos = {
   hero: '/images/hero.jpg',
+  about: '/images/about-event-table-high-res.webp',
   roses: '/images/roses.jpg',
   bouquet: '/images/bouquet.jpg',
   petals: '/images/petals.jpg',
@@ -17,7 +18,10 @@ export const photos = {
   homeBanner: '/images/home-decoration-banner.png',
   homeCard: '/images/home-decoration-card-portrait.png',
   artificialBanner: '/images/artificial-flowers-banner.png',
+  artificialCard: '/images/artificial-flowers-card-portrait.png',
   balloonBanner: '/images/balloon-decoration-banner.png',
+  balloonCard: '/images/balloon-decoration-card-portrait.png',
+  customEventsCard: '/images/custom-events-card-portrait.png',
 };
 export type CatalogItem = {
   id: string;
