@@ -504,7 +504,7 @@ test('a missing decoration image is reported without replacing it or hiding othe
 }) => {
   await page.route('**/_next/image?*', (route) => {
     const source = new URL(route.request().url()).searchParams.get('url') || '';
-    return source.includes('birthday-banner-wide') ? route.abort() : route.continue();
+    return source.includes('birthday-card-portrait') ? route.abort() : route.continue();
   });
   await page.goto('/?intro=0');
   const birthday = page.getByRole('article', { name: 'Birthdays', exact: true });
@@ -858,3 +858,37 @@ test('real browser autofill preserves enquiry styling, values and submission', a
   });
   await cdp.detach();
 });
+
+for (const openerLabel of ['Plan Your Event', 'Enquire About Daily Flowers']) {
+  test(`${openerLabel} popup closes only when clicking its outside backdrop`, async ({
+    page,
+  }, testInfo) => {
+    await page.goto('/?intro=0');
+    const opener = page.getByRole('button', { name: openerLabel, exact: true });
+    await opener.click();
+    const dialog = page.getByRole('dialog', { name: 'Flower inquiry', exact: true });
+    const name = dialog.getByLabel('Your name', { exact: true });
+    await name.fill('Backdrop test customer');
+    const rect = await dialog.boundingBox();
+    if (!rect) throw new Error('Missing enquiry popup');
+    await page.mouse.click(rect.x + 5, rect.y + 65);
+    await expect(dialog).toBeVisible();
+    await expect(name).toHaveValue('Backdrop test customer');
+    const field = await name.boundingBox();
+    if (!field) throw new Error('Missing form field');
+    await page.mouse.move(field.x + 20, field.y + 20);
+    await page.mouse.down();
+    await page.mouse.move(4, 4);
+    await page.mouse.up();
+    await expect(dialog).toBeVisible();
+    if (testInfo.project.name === 'mobile') await page.touchscreen.tap(4, 4);
+    else await page.mouse.click(4, 4);
+    await expect(dialog).toHaveCount(0);
+    await expect(opener).toBeFocused();
+    await expect.poll(() => page.evaluate(() => document.body.style.overflow)).not.toBe('hidden');
+    await opener.click();
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+  });
+}

@@ -42,6 +42,18 @@ export function DecorationCard({
           alt={`${occasion} floral decoration`}
           sizes="(max-width: 700px) 88vw, (max-width: 1050px) 43vw, 28vw"
           loading="lazy"
+          quality={
+            [
+              'Weddings',
+              'Engagements',
+              'Birthdays',
+              'Anniversaries',
+              'Corporate Events',
+              'Home Decorations',
+            ].includes(occasion)
+              ? 100
+              : undefined
+          }
           onError={() => setImageFailed(true)}
         />
       ) : (

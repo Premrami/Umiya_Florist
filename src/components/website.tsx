@@ -105,13 +105,28 @@ function Modal({
   title,
   onClose,
   className = 'inquiry-dialog',
+  dismissOnBackdrop = false,
 }: {
   children: React.ReactNode;
   title: string;
   onClose: () => void;
   className?: string;
+  dismissOnBackdrop?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const startedOnBackdrop = useRef(false);
+  const isBackdrop = (
+    event: React.MouseEvent<HTMLDialogElement> | React.PointerEvent<HTMLDialogElement>,
+  ) => {
+    const bounds = event.currentTarget.getBoundingClientRect();
+    return (
+      event.target === event.currentTarget &&
+      (event.clientX < bounds.left ||
+        event.clientX > bounds.right ||
+        event.clientY < bounds.top ||
+        event.clientY > bounds.bottom)
+    );
+  };
   useEffect(() => {
     const dialog = ref.current;
     const priorOverflow = document.body.style.overflow;
@@ -124,7 +139,20 @@ function Modal({
     };
   }, []);
   return (
-    <dialog ref={ref} className={className} aria-label={title} onClose={onClose}>
+    <dialog
+      ref={ref}
+      className={className}
+      aria-label={title}
+      onClose={onClose}
+      onPointerDown={(event) => {
+        startedOnBackdrop.current = dismissOnBackdrop && isBackdrop(event);
+      }}
+      onClick={(event) => {
+        const dismiss = dismissOnBackdrop && startedOnBackdrop.current && isBackdrop(event);
+        startedOnBackdrop.current = false;
+        if (dismiss) event.currentTarget.close();
+      }}
+    >
       <button
         className="dialog-close"
         aria-label="Close dialog"
@@ -220,12 +248,12 @@ export function Website({ content: c }: { content: PublicContent }) {
   };
   const occasionCovers = useMemo(() => {
     const defaults: Record<string, string> = {
-      Weddings: photos.weddingBanner,
-      Engagements: photos.engagementBanner,
-      Birthdays: photos.birthdayBanner,
-      Anniversaries: photos.anniversaryBanner,
-      'Corporate Events': photos.corporateBanner,
-      'Home Decorations': photos.homeBanner,
+      Weddings: photos.weddingCard,
+      Engagements: photos.engagementCard,
+      Birthdays: photos.birthdayCard,
+      Anniversaries: photos.anniversaryCard,
+      'Corporate Events': photos.corporateCard,
+      'Home Decorations': photos.homeCard,
       'Artificial Flowers': photos.artificialBanner,
       'Balloon Decorations': photos.balloonBanner,
     };
@@ -237,7 +265,15 @@ export function Website({ content: c }: { content: PublicContent }) {
           const fallback = defaults[occasion];
           return [
             occasion,
-            fallback && (!cover || cover === photos.wedding)
+            fallback &&
+            (!cover ||
+              cover === photos.wedding ||
+              (occasion === 'Weddings' && cover === photos.weddingBanner) ||
+              (occasion === 'Engagements' && cover === photos.engagementBanner) ||
+              (occasion === 'Birthdays' && cover === photos.birthdayBanner) ||
+              (occasion === 'Anniversaries' && cover === photos.anniversaryBanner) ||
+              (occasion === 'Corporate Events' && cover === photos.corporateBanner) ||
+              (occasion === 'Home Decorations' && cover === photos.homeBanner))
               ? fallback
               : cover || findOccasionService(c.services, occasion)?.image_url || photos.wedding,
           ];
@@ -687,7 +723,7 @@ export function Website({ content: c }: { content: PublicContent }) {
         </Modal>
       )}
       {inquiry && (
-        <Modal title="Flower inquiry" onClose={() => setInquiry('')}>
+        <Modal title="Flower inquiry" onClose={() => setInquiry('')} dismissOnBackdrop>
           <span className="eyebrow">LET’S MAKE IT MEANINGFUL</span>
           <h2>
             {inquiry === 'Custom Bouquet' ? 'Your bouquet, your way.' : 'A beautiful beginning.'}
