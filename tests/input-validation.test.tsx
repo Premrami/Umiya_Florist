@@ -34,6 +34,29 @@ describe('input validation', () => {
     );
     expect(inquirySchema.parse({ ...inquiry, email: '   ' }).email).toBe('');
   });
+  it('requires a custom schedule only for custom daily-flower delivery and preserves it', () => {
+    const daily = {
+      ...inquiry,
+      type: 'Pooja Flower Subscription',
+      address: 'Test address',
+      flowers: 'Jasmine',
+      frequency: 'Custom',
+    };
+    for (const custom_schedule of [undefined, '', '   ']) {
+      const result = inquirySchema.safeParse({ ...daily, custom_schedule });
+      expect(result.success).toBe(false);
+      if (!result.success) expect(result.error.issues[0].path).toEqual(['custom_schedule']);
+    }
+    expect(
+      inquirySchema.parse({ ...daily, custom_schedule: '  Monday and Thursday, 8 am  ' })
+        .custom_schedule,
+    ).toBe('Monday and Thursday, 8 am');
+    expect(inquirySchema.safeParse({ ...daily, custom_schedule: 'a'.repeat(501) }).success).toBe(
+      false,
+    );
+    for (const frequency of ['Daily', 'Weekdays', 'Weekly'])
+      expect(inquirySchema.safeParse({ ...daily, frequency }).success).toBe(true);
+  });
   it('normalizes phone formatting and rejects alphabetic or misplaced plus characters at the API', () => {
     expect(phoneSchema.parse('+91 (98765) 43210')).toBe('+919876543210');
     for (const phone of [
@@ -54,12 +77,15 @@ describe('input validation', () => {
       { budget: 'abc' },
       { budget: '-5' },
       { budget: '1.001' },
+      { budget: '2500.50' },
+      { budget: '1.00' },
+      { budget: '1e3' },
       { date: '2026-02-31' },
       { message: '       ' },
     ])
       expect(inquirySchema.safeParse({ ...inquiry, ...patch }).success).toBe(false);
     expect(
-      inquirySchema.safeParse({ ...inquiry, guests: '25', budget: '2500.50', date: '2099-12-31' })
+      inquirySchema.safeParse({ ...inquiry, guests: '25', budget: '2500', date: '2099-12-31' })
         .success,
     ).toBe(true);
   });

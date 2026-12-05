@@ -47,6 +47,19 @@ describe('admin inquiry alert messages', () => {
     ])
       expect(text).toContain(value);
   });
+  it('includes custom delivery dates in admin notifications', () => {
+    const text = inquiryAlertDetails({
+      ...inquiry,
+      details: {
+        ...inquiry.details,
+        frequency: 'Custom',
+        custom_schedule: '12 December and every following Monday, 8 am',
+      },
+    });
+    expect(text).toContain(
+      'Custom delivery schedule: 12 December and every following Monday, 8 am',
+    );
+  });
   it('flattens template variables and clearly marks shortened content', () => {
     const text = inquiryAlertDetails(
       { ...inquiry, message: 'first\nsecond\t' + '🌸'.repeat(1000) },

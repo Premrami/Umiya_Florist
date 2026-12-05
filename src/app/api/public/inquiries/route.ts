@@ -63,6 +63,7 @@ export async function POST(request: Request) {
         guests: 'the guest count',
         budget: 'your budget',
         date: 'the preferred date',
+        custom_schedule: 'your custom delivery schedule',
       };
       return Response.json(
         {

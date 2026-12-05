@@ -81,6 +81,11 @@ body {
 .website .site-header .brand-logo {
   filter: url(#brand-charcoal-logo);
 }
+@media (min-width: 1051px) {
+  .website .site-header nav {
+    font-size: 14px;
+  }
+}
 .website .site-header nav a:is(:hover, :focus-visible, [aria-current='location']) {
   color: var(--lux-text);
 }
@@ -1235,7 +1240,7 @@ body {
     align-items: flex-start;
     text-align: left;
   }
-  .website .hero .hero-image-label > span + span {
+  .website .hero .hero-image-label > .hero-feeling {
     display: inline-flex;
     align-items: center;
     gap: 16px;
@@ -2208,4 +2213,134 @@ body:has(dialog[open], .home-entrance-content[inert]) .public-contact-controls {
   .website .footer-bottom {
     padding-right: 84px;
   }
+}
+
+/* The service strip shares the existing palette; both tracks have identical widths. */
+.website .ribbon {
+  gap: 0;
+  padding: 24px 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.website .ribbon .ribbon-window {
+  overflow: hidden;
+}
+.website .ribbon .ribbon-track {
+  display: flex;
+  width: max-content;
+  animation: floral-services-marquee var(--marquee-duration, 80s) linear infinite;
+  will-change: transform;
+}
+.website .ribbon .ribbon-group,
+.website .ribbon .ribbon-group[aria-hidden='true'] {
+  display: flex;
+  flex: 0 0 auto;
+  width: max-content;
+  justify-content: flex-start;
+  gap: 32px;
+  padding-right: 32px;
+}
+.website .ribbon .ribbon-group > span {
+  flex: 0 0 auto;
+  gap: 32px;
+}
+.website .ribbon-flower {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  color: var(--lux-rose);
+}
+.website .ribbon-window:focus-visible {
+  outline: 2px solid var(--lux-rose);
+  outline-offset: -3px;
+}
+@keyframes floral-services-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@media (max-width: 700px) {
+  .website .ribbon {
+    padding: 24px 0;
+    font-size: 11px;
+    gap: 0;
+  }
+  .website .ribbon .ribbon-group,
+  .website .ribbon .ribbon-group[aria-hidden='true'],
+  .website .ribbon .ribbon-group > span {
+    gap: 24px;
+  }
+  .website .ribbon .ribbon-group,
+  .website .ribbon .ribbon-group[aria-hidden='true'] {
+    padding-right: 24px;
+  }
+  .website .ribbon-flower {
+    width: 16px;
+    height: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .website .ribbon .ribbon-track {
+    animation: none;
+    will-change: auto;
+  }
+  .website .ribbon .ribbon-window {
+    overflow-x: auto;
+  }
+  .website .ribbon .ribbon-group {
+    padding-left: 24px;
+  }
+  .website .ribbon .ribbon-group[aria-hidden='true'],
+  .website .ribbon .ribbon-group > span[aria-hidden='true'] {
+    display: none;
+  }
+}
+
+/* Daily-flower enquiries pair fields of equal height to keep the form balanced. */
+.website .inquiry-dialog .inquiry-form-pooja .form-grid {
+  align-items: start;
+}
+.website .inquiry-dialog .inquiry-form-pooja .form-grid textarea {
+  min-height: 104px;
+}
+.website .inquiry-dialog .inquiry-form-pooja .form-grid textarea[name='message'] {
+  min-height: 88px;
+}
+.website .inquiry-dialog .inquiry-form-pooja > .button {
+  margin-top: 24px;
+}
+@media (max-width: 600px) {
+  .website .inquiry-dialog .inquiry-form-pooja .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Saved browser details retain the same surface and type as manually entered values. */
+.website .inquiry-form {
+  --inquiry-field-font-size: 16px;
+}
+.website .inquiry-dialog .inquiry-form {
+  --inquiry-field-font-size: 14px;
+}
+.website .inquiry-form :is(input, textarea):is(:autofill, :-webkit-autofill) {
+  -webkit-box-shadow: 0 0 0 1000px var(--lux-pearl) inset;
+  box-shadow: 0 0 0 1000px var(--lux-pearl) inset;
+  -webkit-text-fill-color: var(--lux-text);
+  caret-color: var(--lux-text);
+  transition-property: border-color, outline-color;
+  font-family: var(--font-body) !important;
+  font-size: var(--inquiry-field-font-size) !important;
+  font-weight: 400;
+}
+.website .inquiry-form :is(input, textarea):is(:autofill, :-webkit-autofill):focus-visible {
+  -webkit-box-shadow:
+    0 0 0 1000px var(--lux-pearl) inset,
+    0 0 0 4px #b88a781f;
+  box-shadow:
+    0 0 0 1000px var(--lux-pearl) inset,
+    0 0 0 4px #b88a781f;
+}
+
+.website .inquiry-dialog .inquiry-form > .button {
+  margin-top: 24px;
 }

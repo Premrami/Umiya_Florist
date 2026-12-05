@@ -24,7 +24,7 @@ test('contact marketing checkbox is removed and enquiries do not opt into market
     await form
       .getByLabel('What can we create for you?', { exact: true })
       .fill('Test only; do not contact or send a real message.');
-    await form.getByRole('button', { name: 'Send your inquiry', exact: true }).click();
+    await form.getByRole('button', { name: 'Send Your Inquiry', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Inquiry sent', exact: true });
     await expect(dialog).toBeVisible();
     expect(submissions.at(-1)?.marketing_consent).toBe(false);
@@ -81,7 +81,7 @@ test('footer groups, icon contact links and public login visibility match Page 1
   ).toEqual(['#pooja', '#decorations']);
   await expect(footer.locator('.footer-top a')).toHaveCount(1);
   await expect(footer.locator('a[href="/login"]')).toHaveCount(0);
-  await expect(footer.getByText('Back to top', { exact: false })).toHaveCount(0);
+  await expect(footer.getByText('Back to Top', { exact: false })).toHaveCount(0);
   const contact = footer.locator('.footer-contact');
   await expect(contact.locator('.lucide-map-pin')).toBeVisible();
   await expect(contact.locator('a[href="tel:+919624134939"] .lucide-phone')).toBeVisible();
@@ -104,13 +104,13 @@ test('floating Back to Top appears after scrolling, matches WhatsApp and avoids 
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/?intro=0');
-  const back = page.getByRole('button', { name: 'Back to top', exact: true });
+  const back = page.getByRole('button', { name: 'Back to Top', exact: true });
   await expect(back).toHaveCount(0);
   await page.evaluate(() => scrollTo({ top: 350, behavior: 'instant' }));
   await expect(back).toHaveCount(0);
   await page.evaluate(() => scrollTo({ top: 450, behavior: 'instant' }));
   await expect(back).toBeVisible();
-  await expect(back).toHaveAttribute('title', 'Back to top');
+  await expect(back).toHaveAttribute('title', 'Back to Top');
   await back.click();
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
   await expect(back).toHaveCount(0);
@@ -157,7 +157,7 @@ test('floating Back to Top appears after scrolling, matches WhatsApp and avoids 
       ).toBe(true);
     }
   }
-  await page.getByRole('button', { name: 'Plan your event', exact: true }).click();
+  await page.getByRole('button', { name: 'Plan Your Event', exact: true }).click();
   await expect(page.getByRole('dialog', { name: 'Flower inquiry', exact: true })).toBeVisible();
   await expect(back).toBeHidden();
   await expect(page.locator('.whatsapp-floating')).toBeHidden();
@@ -187,7 +187,7 @@ test('Back to Top uses smooth motion normally and immediate motion for reduced-m
   for (const reduced of [false, true]) {
     await page.emulateMedia({ reducedMotion: reduced ? 'reduce' : 'no-preference' });
     await page.evaluate(() => scrollTo({ top: 650, behavior: 'instant' }));
-    const back = page.getByRole('button', { name: 'Back to top', exact: true });
+    const back = page.getByRole('button', { name: 'Back to Top', exact: true });
     await expect(back).toBeVisible();
     await back.click();
     await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);

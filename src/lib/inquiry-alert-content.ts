@@ -16,6 +16,7 @@ export type AlertPreferences = {
 export const alertFieldLabels: Record<string, string> = {
   flowers: 'Flowers',
   frequency: 'Delivery frequency',
+  custom_schedule: 'Custom delivery schedule',
   address: 'Delivery address',
   date: 'Preferred date',
   budget: 'Budget (INR)',

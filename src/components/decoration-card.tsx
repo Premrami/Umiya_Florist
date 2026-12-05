@@ -61,7 +61,7 @@ export function DecorationCard({
                 occasion={occasion}
                 aria-label={`Enquire about ${occasion} on WhatsApp`}
               >
-                Let’s dream together <WhatsAppIcon width="18" height="18" />
+                Let’s Dream Together <WhatsAppIcon width="18" height="18" />
               </WhatsAppLink>
               <a
                 className="button light occasion-gallery-button"

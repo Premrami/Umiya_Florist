@@ -47,7 +47,7 @@ it('opens photos, wraps navigation and returns to the thumbnail gallery', () => 
     key: 'ArrowRight',
   });
   expect(screen.getByRole('status').textContent).toContain('1 of 2');
-  fireEvent.click(screen.getByRole('button', { name: 'Back to gallery' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Back to Gallery' }));
   expect(screen.getByRole('button', { name: 'Open weddings photo 2' })).toBeTruthy();
 });
 it('shows an honest empty gallery and disables navigation for a single photo', () => {

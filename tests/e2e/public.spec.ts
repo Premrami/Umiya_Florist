@@ -90,7 +90,7 @@ test('inquiry errors, retry, duplicate prevention and success without live submi
     });
   });
   await page.goto('/?intro=0');
-  await page.getByRole('button', { name: 'Plan your event', exact: true }).click();
+  await page.getByRole('button', { name: 'Plan Your Event', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Flower inquiry', exact: true });
   await dialog.getByLabel('Your name').fill('Audit test');
   await dialog.getByLabel('Phone number').fill('+91abc9876543210');
@@ -98,12 +98,12 @@ test('inquiry errors, retry, duplicate prevention and success without live submi
   await dialog.getByLabel('Event type', { exact: true }).fill('Wedding');
   await dialog.getByLabel('Venue / location').fill('Audit venue');
   await dialog.getByLabel('Event date').fill('2099-12-31');
-  await dialog.getByLabel('Preferred contact', { exact: true }).selectOption('WhatsApp');
+  await expect(dialog.getByLabel('Preferred contact', { exact: true })).toHaveCount(0);
   await dialog
     .getByLabel('Tell us a little more')
     .fill('Test data only — do not send to a provider.');
   await expect(dialog.getByRole('checkbox')).toHaveCount(0);
-  await dialog.getByRole('button', { name: 'Send your inquiry' }).click();
+  await dialog.getByRole('button', { name: 'Send Your Inquiry' }).click();
   await expect(dialog.getByRole('status')).toContainText('Please check your phone number.');
   await expect(page.getByRole('dialog', { name: 'Inquiry sent', exact: true })).toHaveCount(0);
   await expect(dialog.getByLabel('Phone number')).toHaveAttribute('aria-invalid', 'true');
@@ -229,7 +229,7 @@ test('contact inquiry shows a responsive confirmation and Escape returns focus',
   await form
     .getByLabel('What can we create for you?', { exact: true })
     .fill('Test only; do not send a real message.');
-  const submit = form.getByRole('button', { name: 'Send your inquiry', exact: true });
+  const submit = form.getByRole('button', { name: 'Send Your Inquiry', exact: true });
   await submit.click();
   const confirmation = page.getByRole('dialog', { name: 'Inquiry sent', exact: true });
   await expect(confirmation).toBeVisible();
@@ -257,7 +257,7 @@ test('occasion gallery opens beside inquiry action, browses its photos and resto
   page,
 }) => {
   await page.goto('/?intro=0');
-  const opener = page.getByRole('link', { name: 'View wedding gallery', exact: true });
+  const opener = page.getByRole('link', { name: 'View Wedding Gallery', exact: true });
   await page.getByRole('article', { name: 'Weddings', exact: true }).focus();
   await opener.click();
   const dialog = page.getByRole('dialog', { name: 'Weddings gallery', exact: true });
@@ -267,7 +267,7 @@ test('occasion gallery opens beside inquiry action, browses its photos and resto
   if (await first.count()) {
     await first.click();
     await expect(dialog.getByRole('status')).toContainText('Photo 1 of');
-    await dialog.getByRole('button', { name: 'Back to gallery', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Back to Gallery', exact: true }).click();
     await expect(first).toBeFocused();
   } else await expect(dialog).toContainText('Photos for this occasion are being gathered');
   await page.keyboard.press('Escape');
@@ -275,7 +275,7 @@ test('occasion gallery opens beside inquiry action, browses its photos and resto
   await expect(opener).toBeFocused();
   await page.getByRole('button', { name: 'View All Decorations', exact: true }).click();
   await page.getByRole('article', { name: 'Balloon Decorations', exact: true }).focus();
-  await page.getByRole('link', { name: 'View balloon decoration gallery', exact: true }).click();
+  await page.getByRole('link', { name: 'View Balloon Decoration Gallery', exact: true }).click();
   await expect(
     page.getByRole('dialog', { name: 'Balloon Decorations gallery', exact: true }),
   ).toBeVisible();
@@ -293,12 +293,12 @@ for (const kind of ['daily', 'event'] as const) {
     await page.goto('/?intro=0');
     await page
       .getByRole('button', {
-        name: kind === 'daily' ? 'Enquire about daily flowers' : 'Plan your event',
+        name: kind === 'daily' ? 'Enquire About Daily Flowers' : 'Plan Your Event',
         exact: true,
       })
       .click();
     const dialog = page.locator('.inquiry-dialog[open]');
-    const send = dialog.getByRole('button', { name: 'Send your inquiry', exact: true });
+    const send = dialog.getByRole('button', { name: 'Send Your Inquiry', exact: true });
     await send.click();
     expect(submissions).toHaveLength(0);
     await dialog.getByLabel('Your name', { exact: true }).fill('Audit fixture');
@@ -313,13 +313,33 @@ for (const kind of ['daily', 'event'] as const) {
       await dialog.getByLabel('Event type').fill('Wedding');
       await dialog.getByLabel('Venue / location').fill('Audit venue');
       await dialog.getByLabel('Event date').fill('2099-12-31');
-      await dialog.getByLabel('Preferred contact', { exact: true }).selectOption('Phone');
+      await expect(dialog.getByLabel('Preferred contact', { exact: true })).toHaveCount(0);
+      await expect(dialog.locator('textarea[name="venue"]')).toHaveCount(1);
       const guests = dialog.getByLabel('Expected guests');
       await guests.fill('25');
       await guests.pressSequentially('eabc');
       await expect(guests).toHaveValue('25');
-      await dialog.getByLabel('Approximate budget (₹)').fill('2500.50');
+      await dialog.getByLabel('Approximate budget (₹)').fill('2500');
     }
+    const budget = dialog.getByLabel('Approximate budget (₹)');
+    await expect(budget).toHaveAttribute('step', '1');
+    await expect(budget).toHaveAttribute('inputmode', 'numeric');
+    await budget.fill('2500');
+    await budget.press('.');
+    await expect(budget).toHaveValue('2500');
+    expect(
+      await budget.evaluate((field) => {
+        const clipboard = new DataTransfer();
+        clipboard.setData('text/plain', '2500.50');
+        return field.dispatchEvent(
+          new ClipboardEvent('paste', {
+            bubbles: true,
+            cancelable: true,
+            clipboardData: clipboard,
+          }),
+        );
+      }),
+    ).toBe(false);
     const email = dialog.getByLabel('Email (optional)', { exact: true });
     for (const invalidEmail of [
       'name@gmail',
@@ -367,7 +387,7 @@ for (const kind of ['daily', 'event'] as const) {
             venue: 'Audit venue',
             date: '2099-12-31',
             guests: '25',
-            budget: '2500.50',
+            budget: '2500',
           }),
     });
   });
@@ -471,7 +491,7 @@ test('desktop cards slide bottom-aligned copy upward and reveal actions with gal
   await page.keyboard.press('Tab');
   await expect(card.locator('.occasion-inquiry-button')).toBeFocused();
   await page.keyboard.press('Tab');
-  const gallery = card.getByRole('link', { name: 'View wedding gallery', exact: true });
+  const gallery = card.getByRole('link', { name: 'View Wedding Gallery', exact: true });
   await expect(gallery).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog', { name: 'Weddings gallery', exact: true })).toBeVisible();
@@ -649,7 +669,7 @@ test('tablet header centres its logo and navigation links are readable and usabl
       }),
     ).toBe(true);
     if (width >= 701)
-      await expect(header.getByRole('link', { name: 'Let’s talk flowers' })).toBeVisible();
+      await expect(header.getByRole('link', { name: 'Let’s Talk Flowers' })).toBeVisible();
     await menu.click();
     const dialog = page.getByRole('dialog', { name: 'Navigation', exact: true });
     await expect(dialog).toBeVisible();
@@ -708,7 +728,7 @@ test('enquiry fields show persistent errors on blur and clear them after correct
     await expect(field).not.toHaveAttribute('aria-invalid', 'true');
     await expect(contact.locator('[role="alert"]')).toHaveCount(0);
   }
-  await page.getByRole('button', { name: 'Plan your event', exact: true }).click();
+  await page.getByRole('button', { name: 'Plan Your Event', exact: true }).click();
   const form = page.locator('.inquiry-dialog[open] form');
   for (const [name, invalid, valid] of [
     ['email', 'name@gmail', 'effsf@mail.com'],
@@ -718,8 +738,8 @@ test('enquiry fields show persistent errors on blur and clear them after correct
     ['guests', '1.5', '25'],
     ['guests', '100001', '25'],
     ['date', '2000-01-01', '2099-12-31'],
-    ['budget', '-1', '2500.50'],
-    ['budget', '1.001', '2500.50'],
+    ['budget', '-1', '2500'],
+    ['budget', '1.001', '2500'],
   ]) {
     const field = form.locator(`[name="${name}"]`);
     await field.fill(invalid);
@@ -732,4 +752,109 @@ test('enquiry fields show persistent errors on blur and clear them after correct
   }
   await expect(form.locator('[role="alert"]')).toHaveCount(0);
   expect(submissions).toBe(0);
+});
+
+test('custom daily delivery asks for a schedule and includes it in the enquiry', async ({
+  page,
+}) => {
+  const submissions: Record<string, unknown>[] = [];
+  await page.route('**/api/public/inquiries', (route) => {
+    submissions.push(route.request().postDataJSON());
+    return route.fulfill({ status: 201, json: { received: true } });
+  });
+  await page.goto('/?intro=0');
+  await page.getByRole('button', { name: 'Enquire About Daily Flowers', exact: true }).click();
+  const form = page.locator('.inquiry-form-pooja');
+  const schedule = form.getByLabel('Custom delivery dates / schedule', { exact: true });
+  const frequency = form.getByLabel('Delivery frequency', { exact: true });
+  await expect(schedule).toHaveCount(0);
+  await form.getByLabel('Your name', { exact: true }).fill('Schedule test customer');
+  await form.getByLabel('Phone number', { exact: true }).fill('+12025550128');
+  await form.getByLabel('Delivery address / area').fill('Test address');
+  await form.getByLabel('Flower requirements').fill('Jasmine and roses');
+  await form.getByLabel('Tell us a little more').fill('Browser test only; do not contact.');
+  await frequency.selectOption('Custom');
+  await expect(schedule).toBeVisible();
+  await form.getByRole('button', { name: 'Send Your Inquiry', exact: true }).click();
+  expect(submissions).toHaveLength(0);
+  await expect(schedule).toBeFocused();
+  await expect(schedule).toHaveAttribute('aria-invalid', 'true');
+  await frequency.selectOption('Daily');
+  await expect(schedule).toHaveCount(0);
+  await expect(form.getByRole('alert')).toHaveCount(0);
+  await frequency.selectOption('Custom');
+  await schedule.fill('12 and 19 December, then every Monday at 8 am');
+  await form.getByRole('button', { name: 'Send Your Inquiry', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Inquiry sent', exact: true })).toBeVisible();
+  expect(submissions).toHaveLength(1);
+  expect(submissions[0]).toMatchObject({
+    frequency: 'Custom',
+    custom_schedule: '12 and 19 December, then every Monday at 8 am',
+  });
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await expect(schedule).toHaveCount(0);
+  await expect(frequency).toHaveValue('');
+});
+
+test('real browser autofill preserves enquiry styling, values and submission', async ({ page }) => {
+  const submissions: Record<string, unknown>[] = [];
+  await page.route('**/api/public/inquiries', (route) => {
+    submissions.push(route.request().postDataJSON());
+    return route.fulfill({ status: 201, json: { received: true } });
+  });
+  await page.goto('/?intro=0');
+  await page.getByRole('button', { name: 'Enquire About Daily Flowers', exact: true }).click();
+  const form = page.locator('.inquiry-form-pooja');
+  const name = form.getByLabel('Your name', { exact: true });
+  const font = await name.evaluate((field) => ({
+    family: getComputedStyle(field).fontFamily,
+    size: getComputedStyle(field).fontSize,
+  }));
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('DOM.enable');
+  await cdp.send('Autofill.enable');
+  const { root } = await cdp.send('DOM.getDocument');
+  const { nodeId } = await cdp.send('DOM.querySelector', {
+    nodeId: root.nodeId,
+    selector: '.inquiry-form-pooja input[name="name"]',
+  });
+  const { node } = await cdp.send('DOM.describeNode', { nodeId });
+  await cdp.send('Autofill.trigger', {
+    fieldId: node.backendNodeId,
+    address: {
+      fields: [
+        { name: 'NAME_FULL', value: 'Autofill Test Customer' },
+        { name: 'EMAIL_ADDRESS', value: 'fixture@example.com' },
+        { name: 'PHONE_HOME_WHOLE_NUMBER', value: '+919876543210' },
+        { name: 'ADDRESS_HOME_STREET_ADDRESS', value: 'Test house\nTest street' },
+        { name: 'ADDRESS_HOME_COUNTRY', value: 'IN' },
+      ],
+    },
+  });
+  await expect(name).toHaveValue('Autofill Test Customer');
+  await expect(form.getByLabel('Email (optional)', { exact: true })).toHaveValue(
+    'fixture@example.com',
+  );
+  await expect(form.getByLabel('Delivery address / area')).toHaveValue('Test house\nTest street');
+  for (const fieldName of ['name', 'phone', 'email', 'address']) {
+    const field = form.locator(`[name="${fieldName}"]`);
+    expect(await field.evaluate((el) => el.matches(':autofill'))).toBe(true);
+    await field.blur();
+    await expect(field).toHaveCSS('font-family', font.family);
+    await expect(field).toHaveCSS('font-size', font.size);
+    await expect(field).toHaveCSS('-webkit-text-fill-color', 'rgb(46, 42, 43)');
+    await expect(field).toHaveCSS('box-shadow', 'rgb(247, 241, 236) 0px 0px 0px 1000px inset');
+  }
+  await form.getByLabel('Delivery frequency', { exact: true }).selectOption('Daily');
+  await form.getByLabel('Flower requirements').fill('Jasmine for daily delivery');
+  await form.getByLabel('Tell us a little more').fill('Autofill test only; do not contact.');
+  await form.getByRole('button', { name: 'Send Your Inquiry', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Inquiry sent', exact: true })).toBeVisible();
+  expect(submissions).toHaveLength(1);
+  expect(submissions[0]).toMatchObject({
+    name: 'Autofill Test Customer',
+    email: 'fixture@example.com',
+    address: 'Test house\nTest street',
+  });
+  await cdp.detach();
 });

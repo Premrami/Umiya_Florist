@@ -11,6 +11,30 @@ export const occasions = [
   'Balloon Decorations',
   'Custom Events',
 ] as const;
+
+// Category copy is separate from the individual gallery-photo descriptions.
+export const decorationServiceDescriptions: Record<
+  Exclude<(typeof occasions)[number], 'Religious Ceremonies'>,
+  string
+> = {
+  Weddings:
+    'Timeless floral arrangements and elegant wedding settings, crafted for your most memorable day.',
+  Engagements:
+    'Romantic floral backdrops and elegant details to celebrate the beginning of forever.',
+  Birthdays: 'Vibrant decorations and personalized themes that make every birthday truly special.',
+  Anniversaries: 'Elegant floral settings that celebrate your journey of love and togetherness.',
+  'Corporate Events':
+    'Sophisticated floral arrangements that elevate professional gatherings and corporate celebrations.',
+  'Home Decorations':
+    'Bring warmth, elegance and natural floral beauty into your home for every occasion.',
+  'Artificial Flowers':
+    'Beautifully styled artificial floral arrangements that offer lasting charm and timeless elegance.',
+  'Balloon Decorations':
+    'Creative balloon arrangements and playful designs that bring joy to every celebration.',
+  'Custom Events':
+    'Bespoke floral decorations thoughtfully designed around your unique vision and occasion.',
+};
+
 const aliases: Record<string, string> = {
   wedding: 'weddings',
   engagement: 'engagements',
@@ -70,7 +94,8 @@ export function occasionGalleryLabel(occasion: string) {
     'Balloon Decorations': 'balloon decoration',
     'Custom Events': 'custom event',
   };
-  return 'View ' + (names[occasion] ?? occasion.toLowerCase()) + ' gallery';
+  const name = (names[occasion] ?? occasion).replace(/\b\w/g, (letter) => letter.toUpperCase());
+  return `View ${name} Gallery`;
 }
 
 /** Shareable gallery links retain the current on-page gallery experience. */

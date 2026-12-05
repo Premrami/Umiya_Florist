@@ -2,6 +2,7 @@
 import Image from 'next/image';
 import { DecorationCard } from './decoration-card';
 import { DecorationGrid } from './decoration-grid';
+import { ServiceMarquee } from './service-marquee';
 import { FormInput } from './form-input';
 import { INQUIRY_EMAIL_ERROR, optionalInquiryEmailSchema } from '@/lib/email-validation';
 import { WhatsAppIcon, WhatsAppLink } from './whatsapp-link';
@@ -9,7 +10,13 @@ import { BUSINESS_PHONE_LINK } from '@/lib/whatsapp';
 import { DetailJourney } from './detail-journey';
 import { InquirySuccess } from './inquiry-success';
 import { OccasionGallery } from './occasion-gallery';
-import { occasions, findOccasionService, occasionPhotos, occasionCoverKey } from '@/lib/occasions';
+import {
+  occasions,
+  findOccasionService,
+  occasionPhotos,
+  occasionCoverKey,
+  decorationServiceDescriptions,
+} from '@/lib/occasions';
 import { formattedAddress } from '@/lib/business-details';
 import Link from 'next/link';
 import { MobileDock } from './mobile-dock';
@@ -255,10 +262,7 @@ export function Website({ content: c }: { content: PublicContent }) {
         key={`${occasion}:${occasionCovers[occasion]}`}
         occasion={occasion}
         image={occasionCovers[occasion]}
-        description={
-          findOccasionService(c.services, occasion)?.description ||
-          'From the first idea to the final stem, let’s create a setting that feels entirely yours.'
-        }
+        description={decorationServiceDescriptions[occasion]}
         onOpenGallery={setOccasionAlbum}
         galleryOpen={occasionAlbum === occasion}
       />
@@ -301,9 +305,9 @@ export function Website({ content: c }: { content: PublicContent }) {
           href="#contact"
           aria-current={activeSection === 'contact' ? 'location' : undefined}
         >
-          <span className="contact-label-desktop">Let’s talk flowers</span>
+          <span className="contact-label-desktop">Let’s Talk Flowers</span>
           <span className="contact-label-mobile">Contact</span>
-          <span className="contact-label-tablet">Let’s talk flowers</span>
+          <span className="contact-label-tablet">Let’s Talk Flowers</span>
           <ArrowUpRight size={17} />
         </a>
         <WhatsAppLink
@@ -380,7 +384,7 @@ export function Website({ content: c }: { content: PublicContent }) {
             </p>
             <div className="hero-actions reveal">
               <a className="button botanical-button" href="#decorations">
-                Explore our occasions <ArrowUpRight size={18} />
+                Explore Our Occasions <ArrowUpRight size={18} />
                 <Botanical />
               </a>
               <WhatsAppLink className="text-link" aria-label="Get a Free Quote on WhatsApp">
@@ -408,8 +412,7 @@ export function Website({ content: c }: { content: PublicContent }) {
             <div className="image-shade" />
             <span className="vertical-caption">THE ART OF GIVING, BEAUTIFULLY REIMAGINED</span>
             <div className="hero-image-label">
-              <span>01 / THE FLORAL EDIT</span>
-              <span>
+              <span className="hero-feeling">
                 Made with feeling <i>✶</i>
               </span>
             </div>
@@ -419,30 +422,7 @@ export function Website({ content: c }: { content: PublicContent }) {
           </a>
           <span className="hero-edition">FRESH FLOWERS. TIMELESS FEELINGS.</span>
         </section>
-        <div className="ribbon">
-          <div className="ribbon-window" role="region" aria-label="Floral services" tabIndex={0}>
-            <div className="ribbon-track">
-              {[0, 1].map((copy) => (
-                <div
-                  className="ribbon-group"
-                  key={copy}
-                  aria-hidden={copy === 1 ? true : undefined}
-                >
-                  {[
-                    'BOUQUETS & BLOOMS',
-                    'WEDDINGS & CELEBRATIONS',
-                    'DAILY DEVOTION',
-                    'THOUGHTFULLY, ALWAYS',
-                  ].map((name) => (
-                    <span key={name}>
-                      {name} <i aria-hidden="true">✳</i>
-                    </span>
-                  ))}
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
+        <ServiceMarquee />
         <section id="about" className="about section-pad">
           <div className="about-image">
             <div className="section-image-viewport">
@@ -478,7 +458,7 @@ export function Website({ content: c }: { content: PublicContent }) {
               days, we make room for beauty in every moment.
             </p>
             <a href="#contact" className="text-link">
-              Let’s create something meaningful <ArrowUpRight size={18} />
+              Let’s Create Something Meaningful <ArrowUpRight size={18} />
             </a>
             <div className="signature">With flowers, with feeling.</div>
           </div>
@@ -505,7 +485,7 @@ export function Website({ content: c }: { content: PublicContent }) {
               <span>Recurring supply</span>
             </div>
             <button className="button" onClick={() => open('Pooja Flower Subscription')}>
-              Enquire about daily flowers <ArrowUpRight size={18} />
+              Enquire About Daily Flowers <ArrowUpRight size={18} />
             </button>
             <small>Tell us your requirements. We’ll help you plan your supply.</small>
           </div>
@@ -540,7 +520,7 @@ export function Website({ content: c }: { content: PublicContent }) {
               </p>
             </div>
             <button className="text-link" onClick={() => open('Event Decoration')}>
-              Plan your event <ArrowUpRight size={18} />
+              Plan Your Event <ArrowUpRight size={18} />
             </button>
           </div>
           <DecorationGrid
@@ -733,6 +713,8 @@ function validateInquiryField(field: HTMLInputElement | HTMLSelectElement | HTML
       if (field.required && !value) field.setCustomValidity('Please complete this field.');
       else if (value && field.minLength > 0 && value.length < field.minLength)
         field.setCustomValidity(`Please enter at least ${field.minLength} characters.`);
+      else if (field.name === 'budget' && value && !/^\d+$/.test(value))
+        field.setCustomValidity('Enter a budget in whole rupees, without decimals.');
     }
   }
   return field.validity.valid ? '' : field.validationMessage;
@@ -772,7 +754,15 @@ function InquiryForm({ type, compact = false }: { type: string; compact?: boolea
         aria-label={label}
         name={name}
         required
-        onChange={(e) => setSummary({ ...summary, [label]: e.target.value })}
+        onChange={(e) => {
+          setSummary({ ...summary, [label]: e.target.value });
+          if (name === 'frequency' && e.target.value !== 'Custom')
+            setFieldErrors((errors) => {
+              const next = { ...errors };
+              delete next.custom_schedule;
+              return next;
+            });
+        }}
       >
         <option value="">Choose an option</option>
         {options.map((o) => (
@@ -878,7 +868,7 @@ function InquiryForm({ type, compact = false }: { type: string; compact?: boolea
         )
           showFieldError(field);
       }}
-      className="inquiry-form"
+      className={`inquiry-form${pooja ? ' inquiry-form-pooja' : ''}`}
       method="post"
       action="/api/public/inquiries"
       onSubmit={submit}
@@ -956,18 +946,20 @@ function InquiryForm({ type, compact = false }: { type: string; compact?: boolea
             </label>
           </>
         )}
-        {pooja && (
-          <>
-            <label>
-              Delivery address / area
-              <FormInput name="address" required maxLength={500} />
-            </label>
-            {select('frequency', 'Delivery frequency', ['Daily', 'Weekdays', 'Weekly', 'Custom'])}
-            <label>
-              Flower requirements
-              <FormInput name="flowers" required maxLength={500} />
-            </label>
-          </>
+        {pooja &&
+          select('frequency', 'Delivery frequency', ['Daily', 'Weekdays', 'Weekly', 'Custom'])}
+        {pooja && summary['Delivery frequency'] === 'Custom' && (
+          <label className="full">
+            Custom delivery dates / schedule
+            <textarea
+              name="custom_schedule"
+              autoComplete="off"
+              rows={2}
+              required
+              maxLength={500}
+              placeholder="Enter specific dates, weekdays and preferred delivery time"
+            />
+          </label>
         )}
         {event && (
           <>
@@ -982,13 +974,19 @@ function InquiryForm({ type, compact = false }: { type: string; compact?: boolea
             </label>
             <label>
               Venue / location
-              <FormInput name="venue" required maxLength={300} />
+              <textarea
+                name="venue"
+                rows={3}
+                required
+                maxLength={300}
+                autoComplete="off"
+                placeholder="Venue name, address and area"
+              />
             </label>
             <label>
               Expected guests
               <FormInput name="guests" type="number" min={1} max={100000} step={1} />
             </label>
-            {select('preferred_contact', 'Preferred contact', ['Phone', 'WhatsApp', 'Email'])}
           </>
         )}
         {!compact && (
@@ -1006,7 +1004,40 @@ function InquiryForm({ type, compact = false }: { type: string; compact?: boolea
             </label>
             <label>
               Approximate budget (₹)
-              <FormInput name="budget" type="number" min={0} max={1000000000000} step="0.01" />
+              <FormInput
+                name="budget"
+                type="number"
+                min={0}
+                max={1000000000000}
+                step={1}
+                title="Enter a budget in whole rupees, without decimals"
+              />
+            </label>
+          </>
+        )}
+        {pooja && (
+          <>
+            <label>
+              Delivery address / area
+              <textarea
+                name="address"
+                autoComplete="street-address"
+                rows={3}
+                required
+                maxLength={500}
+                placeholder="House / flat, street, area and city"
+              />
+            </label>
+            <label>
+              Flower requirements
+              <textarea
+                name="flowers"
+                autoComplete="off"
+                rows={3}
+                required
+                maxLength={500}
+                placeholder="Flower types, quantity and preferences"
+              />
             </label>
           </>
         )}
@@ -1040,7 +1071,7 @@ function InquiryForm({ type, compact = false }: { type: string; compact?: boolea
         </label>
       </div>
       <button ref={submitButton} className="button" disabled={busy}>
-        {busy ? 'Sending…' : 'Send your inquiry'}
+        {busy ? 'Sending…' : 'Send Your Inquiry'}
         <ArrowUpRight size={18} />
       </button>
       {Object.entries(fieldErrors)

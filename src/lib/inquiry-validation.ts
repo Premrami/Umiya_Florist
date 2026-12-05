@@ -19,6 +19,7 @@ export const inquirySchema = z
     gift_message: z.string().max(300).optional(),
     address: z.string().max(500).optional(),
     frequency: z.string().max(100).optional(),
+    custom_schedule: z.string().trim().max(500).optional(),
     event_type: z.string().max(100).optional(),
     venue: z.string().max(300).optional(),
     guests: z
@@ -49,12 +50,18 @@ export const inquirySchema = z
         z.literal(''),
         z
           .string()
-          .regex(/^[0-9]+(?:\.[0-9]{1,2})?$/)
+          .regex(/^[0-9]+$/, 'Enter a budget in whole rupees, without decimals')
           .refine((v) => Number(v) <= 1e12, 'Budget is too large'),
       ])
       .optional(),
   })
   .superRefine((v, ctx) => {
+    if (v.type === 'Pooja Flower Subscription' && v.frequency === 'Custom' && !v.custom_schedule)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['custom_schedule'],
+        message: 'Enter your custom delivery dates or schedule',
+      });
     const required =
       v.type === 'Custom Bouquet'
         ? ['occasion', 'flowers', 'palette', 'size', 'wrapping']

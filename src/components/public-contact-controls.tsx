@@ -26,8 +26,8 @@ export function PublicContactControls() {
         <button
           type="button"
           className="button back-to-top-floating"
-          aria-label="Back to top"
-          title="Back to top"
+          aria-label="Back to Top"
+          title="Back to Top"
           onClick={() =>
             window.scrollTo({
               top: 0,
@@ -39,7 +39,7 @@ export function PublicContactControls() {
         >
           <ArrowUp size={27} aria-hidden="true" />
           <span className="whatsapp-tooltip" aria-hidden="true">
-            Back to top
+            Back to Top
           </span>
         </button>
       )}

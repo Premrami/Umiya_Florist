@@ -68,7 +68,7 @@ test('mobile header uses WhatsApp while tablet and desktop retain Contact', asyn
       await expect(headerAction).toHaveAttribute('href', '#contact');
       await expect(headerAction).not.toHaveAttribute('target');
       await expect(headerAction.locator('svg')).toHaveClass(/lucide-arrow-up-right/);
-      await expect(headerAction).toHaveText(/Let’s talk flowers/);
+      await expect(headerAction).toHaveText(/Let’s Talk Flowers/);
     }
     await expect(page.locator('.mobile-contact-bar')).toHaveCount(0);
     const floating = page.locator('.whatsapp-floating');

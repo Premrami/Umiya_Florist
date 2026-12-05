@@ -326,7 +326,7 @@ p {
   letter-spacing: 2px;
 }
 
-.hero-image-label>span+span {
+.hero-image-label>.hero-feeling {
   font-family: var(--font-fraunces), Georgia, serif;
   font-style: italic;
   font-size: 22px;
@@ -1344,11 +1344,7 @@ dialog::backdrop {
     right: 6%;
   }
 
-  .hero-image-label>span:first-child {
-    display: none;
-  }
-
-  .hero-image-label>span+span {
+  .hero-image-label>.hero-feeling {
     font-size: 20px;
   }
 

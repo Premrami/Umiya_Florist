@@ -73,7 +73,7 @@ export function OccasionGallery({
         <>
           <button className="occasion-back" type="button" onClick={() => setSelected(null)}>
             <ArrowLeft size={16} />
-            Back to gallery
+            Back to Gallery
           </button>
           <div className="occasion-gallery-full">
             <Image
