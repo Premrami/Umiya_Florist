@@ -826,6 +826,7 @@ body {
   box-shadow: 0 16px 48px #11111105;
 }
 .website .contact .inquiry-form > .button {
+  margin-top: 24px;
   width: auto;
   justify-content: space-between;
 }

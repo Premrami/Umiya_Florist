@@ -684,16 +684,13 @@ export function Website({ content: c }: { content: PublicContent }) {
                 rel="noopener noreferrer"
               >
                 <Instagram size={16} strokeWidth={1.6} aria-hidden="true" />
-                <span>Instagram</span>
+                <span>@_umiyaflorist</span>
               </a>
             </div>
           </nav>
         </div>
         <div className="footer-bottom">
           <span>© {new Date().getFullYear()} Umiya Florist</span>
-          <div>
-            <a href="/privacy">Privacy</a>
-          </div>
         </div>
       </footer>
       {occasionAlbum && (
@@ -726,6 +723,20 @@ function validateInquiryEmail(input: HTMLInputElement) {
   input.setCustomValidity(result.success ? '' : INQUIRY_EMAIL_ERROR);
   return result;
 }
+function validateInquiryField(field: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement) {
+  if (field.name === 'email' && field instanceof HTMLInputElement) {
+    validateInquiryEmail(field);
+  } else {
+    field.setCustomValidity('');
+    if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) {
+      const value = field.value.trim();
+      if (field.required && !value) field.setCustomValidity('Please complete this field.');
+      else if (value && field.minLength > 0 && value.length < field.minLength)
+        field.setCustomValidity(`Please enter at least ${field.minLength} characters.`);
+    }
+  }
+  return field.validity.valid ? '' : field.validationMessage;
+}
 function InquiryForm({ type, compact = false }: { type: string; compact?: boolean }) {
   const [busy, setBusy] = useState(false),
     [status, setStatus] = useState(''),
@@ -735,6 +746,22 @@ function InquiryForm({ type, compact = false }: { type: string; compact?: boolea
   const submitting = useRef(false);
   const submitButton = useRef<HTMLButtonElement>(null);
   const statusId = useId();
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  function showFieldError(field: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement) {
+    const message = validateInquiryField(field);
+    const label = field.labels?.[0]?.textContent?.trim() || field.name;
+    if (message) {
+      field.setAttribute('aria-invalid', 'true');
+      field.setAttribute('aria-describedby', `${statusId}-${field.name}`);
+    } else {
+      field.removeAttribute('aria-invalid');
+      field.removeAttribute('aria-describedby');
+    }
+    setFieldErrors((errors) => ({
+      ...errors,
+      [field.name]: message ? `${label}: ${message}` : '',
+    }));
+  }
   const custom = type === 'Custom Bouquet',
     pooja = type === 'Pooja Flower Subscription',
     event = !custom && !pooja && type !== 'General' && !type.startsWith('Bouquet:');
@@ -757,6 +784,15 @@ function InquiryForm({ type, compact = false }: { type: string; compact?: boolea
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (submitting.current) return;
+    for (const field of Array.from(e.currentTarget.elements)) {
+      if (
+        field instanceof HTMLInputElement ||
+        field instanceof HTMLSelectElement ||
+        field instanceof HTMLTextAreaElement
+      )
+        validateInquiryField(field);
+    }
+    if (!e.currentTarget.reportValidity()) return;
     const email = e.currentTarget.elements.namedItem('email');
     if (email instanceof HTMLInputElement) {
       const result = validateInquiryEmail(email);
@@ -782,7 +818,7 @@ function InquiryForm({ type, compact = false }: { type: string; compact?: boolea
           ...data,
           type,
           idempotency_key: key.current,
-          marketing_consent: data.marketing_consent === 'on',
+          marketing_consent: false,
         }),
       });
       const json = await r.json();
@@ -798,6 +834,7 @@ function InquiryForm({ type, compact = false }: { type: string; compact?: boolea
       setSuccess(true);
       form.reset();
       setSummary({});
+      setFieldErrors({});
       key.current = '';
     } catch (e) {
       setStatus(e instanceof Error ? e.message : 'Please try again.');
@@ -809,9 +846,37 @@ function InquiryForm({ type, compact = false }: { type: string; compact?: boolea
   return (
     <form
       aria-busy={busy}
-      onInput={(e) => {
-        (e.target as HTMLElement).removeAttribute('aria-invalid');
-        (e.target as HTMLElement).removeAttribute('aria-describedby');
+      onBlur={(e) => {
+        const field = e.target;
+        if (
+          field instanceof HTMLInputElement ||
+          field instanceof HTMLSelectElement ||
+          field instanceof HTMLTextAreaElement
+        )
+          showFieldError(field);
+      }}
+      onChange={(e) => {
+        const field = e.target;
+        if (
+          field instanceof HTMLInputElement ||
+          field instanceof HTMLSelectElement ||
+          field instanceof HTMLTextAreaElement
+        ) {
+          if (fieldErrors[field.name]) showFieldError(field);
+          else {
+            field.removeAttribute('aria-invalid');
+            field.removeAttribute('aria-describedby');
+          }
+        }
+      }}
+      onInvalid={(e) => {
+        const field = e.target;
+        if (
+          field instanceof HTMLInputElement ||
+          field instanceof HTMLSelectElement ||
+          field instanceof HTMLTextAreaElement
+        )
+          showFieldError(field);
       }}
       className="inquiry-form"
       method="post"
@@ -974,17 +1039,17 @@ function InquiryForm({ type, compact = false }: { type: string; compact?: boolea
           <FormInput name="website" tabIndex={-1} autoComplete="off" />
         </label>
       </div>
-      <label className="consent">
-        <FormInput type="checkbox" name="marketing_consent" defaultChecked={false} /> Send me
-        occasional floral updates and offers. Optional.
-      </label>
-      <p className="privacy-note">
-        We use your details to respond to this inquiry. <a href="/privacy">Privacy notice</a>
-      </p>
       <button ref={submitButton} className="button" disabled={busy}>
         {busy ? 'Sending…' : 'Send your inquiry'}
         <ArrowUpRight size={18} />
       </button>
+      {Object.entries(fieldErrors)
+        .filter(([, message]) => message)
+        .map(([name, message]) => (
+          <p key={name} id={`${statusId}-${name}`} className="form-status" role="alert">
+            {message}
+          </p>
+        ))}
       {status && (
         <p id={statusId} className="form-status" role="status">
           {status}

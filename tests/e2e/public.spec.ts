@@ -39,7 +39,7 @@ test('testimonial visibility and icon-labelled contact links use verified busine
   await expect(
     footer.locator('a[href="mailto:umiyaflorist@gmail.com"] .lucide-mail'),
   ).toBeVisible();
-  const instagram = footer.getByRole('link', { name: 'Instagram', exact: true });
+  const instagram = footer.getByRole('link', { name: '@_umiyaflorist', exact: true });
   await expect(instagram.locator('.lucide-instagram')).toBeVisible();
   await expect(instagram).toHaveAttribute('href', 'https://www.instagram.com/_umiyaflorist/');
   await expect(contact.locator('.contact-whatsapp-link')).toHaveCount(1);
@@ -102,7 +102,7 @@ test('inquiry errors, retry, duplicate prevention and success without live submi
   await dialog
     .getByLabel('Tell us a little more')
     .fill('Test data only — do not send to a provider.');
-  await expect(dialog.getByRole('checkbox')).not.toBeChecked();
+  await expect(dialog.getByRole('checkbox')).toHaveCount(0);
   await dialog.getByRole('button', { name: 'Send your inquiry' }).click();
   await expect(dialog.getByRole('status')).toContainText('Please check your phone number.');
   await expect(page.getByRole('dialog', { name: 'Inquiry sent', exact: true })).toHaveCount(0);
@@ -328,6 +328,10 @@ for (const kind of ['daily', 'event'] as const) {
       'name@example..com',
     ]) {
       await email.fill(invalidEmail);
+      await email.blur();
+      await expect(
+        dialog.getByRole('alert').filter({ hasText: 'Email (optional):' }),
+      ).toContainText('name@example.com');
       await send.click();
       expect(submissions).toHaveLength(0);
       await expect(email).toBeFocused();
@@ -678,4 +682,54 @@ test('tablet header centres its logo and navigation links are readable and usabl
       true,
     );
   }
+});
+
+test('enquiry fields show persistent errors on blur and clear them after correction', async ({
+  page,
+}) => {
+  let submissions = 0;
+  await page.route('**/api/public/inquiries', (route) => {
+    submissions++;
+    return route.fulfill({ status: 201, json: { received: true } });
+  });
+  await page.goto('/?intro=0');
+  const contact = page.locator('#contact .inquiry-form');
+  for (const [name, invalid, valid] of [
+    ['name', '   ', 'Test customer'],
+    ['phone', '123', '+919876543210'],
+    ['message', '   ', 'Wedding decoration enquiry'],
+  ]) {
+    const field = contact.locator(`[name="${name}"]`);
+    await field.fill(invalid);
+    await field.blur();
+    await expect(field).toHaveAttribute('aria-invalid', 'true');
+    await expect(contact.locator('[role="alert"]')).toHaveCount(1);
+    await field.fill(valid);
+    await expect(field).not.toHaveAttribute('aria-invalid', 'true');
+    await expect(contact.locator('[role="alert"]')).toHaveCount(0);
+  }
+  await page.getByRole('button', { name: 'Plan your event', exact: true }).click();
+  const form = page.locator('.inquiry-dialog[open] form');
+  for (const [name, invalid, valid] of [
+    ['email', 'name@gmail', 'effsf@mail.com'],
+    ['event_type', '   ', 'Wedding'],
+    ['venue', '   ', 'Event venue'],
+    ['guests', '0', '25'],
+    ['guests', '1.5', '25'],
+    ['guests', '100001', '25'],
+    ['date', '2000-01-01', '2099-12-31'],
+    ['budget', '-1', '2500.50'],
+    ['budget', '1.001', '2500.50'],
+  ]) {
+    const field = form.locator(`[name="${name}"]`);
+    await field.fill(invalid);
+    await field.blur();
+    await expect(field).toHaveAttribute('aria-invalid', 'true');
+    const errorId = await field.getAttribute('aria-describedby');
+    await expect(page.locator(`[id="${errorId}"]`)).toBeVisible();
+    await field.fill(valid);
+    await expect(field).not.toHaveAttribute('aria-invalid', 'true');
+  }
+  await expect(form.locator('[role="alert"]')).toHaveCount(0);
+  expect(submissions).toBe(0);
 });

@@ -4,7 +4,7 @@ test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
 });
 
-test('contact consent stays optional, unchecked by default, and is submitted accurately', async ({
+test('contact marketing checkbox is removed and enquiries do not opt into marketing', async ({
   page,
 }) => {
   const submissions: Record<string, unknown>[] = [];
@@ -14,25 +14,22 @@ test('contact consent stays optional, unchecked by default, and is submitted acc
   });
   await page.goto('/?intro=0');
   const form = page.locator('#contact .inquiry-form');
-  await expect(form.getByRole('link', { name: 'Privacy notice', exact: true })).toHaveAttribute(
-    'href',
-    '/privacy',
-  );
-  for (const consent of [false, true]) {
+  await expect(form.locator('.privacy-note')).toHaveCount(0);
+  await expect(page.locator('footer a[href="/privacy"]')).toHaveCount(0);
+  for (let attempt = 0; attempt < 2; attempt++) {
     const checkbox = form.locator('input[name="marketing_consent"]');
-    await expect(checkbox).not.toBeChecked();
+    await expect(checkbox).toHaveCount(0);
     await form.getByLabel('Your name', { exact: true }).fill('Consent browser fixture');
     await form.getByLabel('Phone number', { exact: true }).fill('+12025550128');
     await form
       .getByLabel('What can we create for you?', { exact: true })
       .fill('Test only; do not contact or send a real message.');
-    if (consent) await checkbox.check();
     await form.getByRole('button', { name: 'Send your inquiry', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Inquiry sent', exact: true });
     await expect(dialog).toBeVisible();
-    expect(submissions.at(-1)?.marketing_consent).toBe(consent);
+    expect(submissions.at(-1)?.marketing_consent).toBe(false);
     await dialog.getByRole('button', { name: 'Done', exact: true }).click();
-    await expect(checkbox).not.toBeChecked();
+    await expect(checkbox).toHaveCount(0);
   }
   expect(submissions).toHaveLength(2);
 });
