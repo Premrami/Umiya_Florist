@@ -1,5 +1,7 @@
 import type { NextConfig } from 'next';
+import { assertProductionOrigin } from './scripts/production-origin.mjs';
 import { isPreviewDeployment, publicSiteOrigin } from './src/lib/public-origin.mjs';
+assertProductionOrigin();
 const config: NextConfig = {
   poweredByHeader: false,
   experimental: { agentUpgrade: 'security' },
@@ -16,15 +18,16 @@ const config: NextConfig = {
   },
   async redirects() {
     const origin = publicSiteOrigin();
-    if (!origin || process.env.ENFORCE_CANONICAL_HOST !== 'true') return [];
+    if (!origin || isPreviewDeployment() || process.env.ENFORCE_CANONICAL_HOST !== 'true')
+      return [];
     const host = new URL(origin).hostname;
     const alternate = host.startsWith('www.') ? host.slice(4) : 'www.' + host;
     return [
       {
         source: '/:path*',
-        has: [{ type: 'host' as const, value: alternate }],
+        has: [{ type: 'host' as const, value: alternate.replace(/\./g, '\\.') }],
         destination: origin + '/:path*',
-        permanent: true,
+        statusCode: 301,
       },
     ];
   },

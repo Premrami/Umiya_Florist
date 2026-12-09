@@ -28,6 +28,7 @@ export function publicPageMetadata(title: string, description: string, path = '/
   return {
     title,
     description,
+    ...(origin ? { metadataBase: new URL(origin) } : {}),
     robots: { index: !!origin && !isPreviewDeployment(), follow: true },
     ...(url ? { alternates: { canonical: url } } : {}),
     openGraph: {

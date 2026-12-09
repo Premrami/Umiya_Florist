@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { homePageSeo } from '@/lib/seo';
+import { homePageSeo, publicSiteOrigin } from '@/lib/seo';
 import localFont from 'next/font/local';
 import { WebVitals } from '@/components/web-vitals';
 import { PublicContactControls } from '@/components/public-contact-controls';
@@ -34,6 +34,7 @@ const bodyFont = localFont({
 });
 export const metadata: Metadata = {
   ...homePageSeo,
+  ...(publicSiteOrigin() ? { metadataBase: new URL(publicSiteOrigin()!) } : {}),
   icons: {
     icon: [
       ...[16, 32, 48].map((size, index) => ({

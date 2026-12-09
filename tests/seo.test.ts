@@ -11,7 +11,7 @@ import {
 afterEach(() => vi.unstubAllEnvs());
 describe('production SEO', () => {
   it('uses the requested wedding and event copy for search and social metadata', () => {
-    vi.stubEnv('NEXT_PUBLIC_APP_URL', 'https://umiyaflorist.netlify.app/');
+    vi.stubEnv('NEXT_PUBLIC_APP_URL', 'https://www.umiyaflorist.com/');
     const title = 'Umiya Florist | Wedding & Event Flower Decoration';
     const description =
       'Premium wedding, engagement, birthday and event flower decoration by Umiya Florist. Based in Ahmedabad. Get a customized quote for your celebration.';
@@ -19,12 +19,12 @@ describe('production SEO', () => {
     expect(metadata).toMatchObject({
       title,
       description,
-      alternates: { canonical: 'https://umiyaflorist.netlify.app/' },
+      alternates: { canonical: 'https://www.umiyaflorist.com/' },
       openGraph: {
         title,
         description,
         siteName: 'Umiya Florist',
-        url: 'https://umiyaflorist.netlify.app/',
+        url: 'https://www.umiyaflorist.com/',
       },
       twitter: { card: 'summary_large_image', title, description },
     });
@@ -50,7 +50,7 @@ describe('production SEO', () => {
     expect(m.twitter).toMatchObject({ card: 'summary_large_image' });
     expect(m.robots).toMatchObject({ index: true });
   });
-  it.each(['https://umiyaflorist.netlify.app/', 'https://flowers.example.com/'])(
+  it.each(['https://www.umiyaflorist.com/', 'https://flowers.example.com/'])(
     'keeps one branded website node aligned with the configured canonical %s',
     (origin) => {
       vi.stubEnv('NEXT_PUBLIC_APP_URL', origin);

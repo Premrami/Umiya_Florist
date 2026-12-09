@@ -1,0 +1,13 @@
+# Host-specific rules only; Netlify's Next.js adapter owns application routing.
+# No SPA fallback, publish-directory override, or custom runtime is needed.
+[[redirects]]
+  from = "https://umiyaflorist.netlify.app/*"
+  to = "https://www.umiyaflorist.com/:splat"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://umiyaflorist.netlify.app/*"
+  to = "https://www.umiyaflorist.com/:splat"
+  status = 301
+  force = true
