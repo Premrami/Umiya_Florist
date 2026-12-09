@@ -4,6 +4,11 @@ import { postalAddress } from './business-details';
 import { isPreviewDeployment, publicSiteOrigin } from './public-origin.mjs';
 export { publicSiteOrigin } from './public-origin.mjs';
 
+const websiteIdentity = {
+  name: 'Umiya Florist',
+  alternateName: 'Umiya Florist Ahmedabad',
+};
+
 export const homePageSeo = {
   title: 'Umiya Florist | Wedding & Event Flower Decoration',
   description:
@@ -29,7 +34,7 @@ export function publicPageMetadata(title: string, description: string, path = '/
       title,
       description,
       type: 'website',
-      siteName: 'Umiya Florist',
+      siteName: websiteIdentity.name,
       ...(url ? { url } : {}),
       ...(image ? { images: [image] } : {}),
     },
@@ -64,8 +69,8 @@ export function businessStructuredData(settings: Record<string, string>) {
       {
         '@type': 'WebSite',
         '@id': origin + '/#website',
-        url: origin,
-        name,
+        url: new URL('/', origin).href,
+        ...websiteIdentity,
         publisher: { '@id': origin + '/#business' },
       },
     ],

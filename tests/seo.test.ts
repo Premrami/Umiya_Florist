@@ -20,7 +20,12 @@ describe('production SEO', () => {
       title,
       description,
       alternates: { canonical: 'https://umiyaflorist.netlify.app/' },
-      openGraph: { title, description, url: 'https://umiyaflorist.netlify.app/' },
+      openGraph: {
+        title,
+        description,
+        siteName: 'Umiya Florist',
+        url: 'https://umiyaflorist.netlify.app/',
+      },
       twitter: { card: 'summary_large_image', title, description },
     });
   });
@@ -45,6 +50,22 @@ describe('production SEO', () => {
     expect(m.twitter).toMatchObject({ card: 'summary_large_image' });
     expect(m.robots).toMatchObject({ index: true });
   });
+  it.each(['https://umiyaflorist.netlify.app/', 'https://flowers.example.com/'])(
+    'keeps one branded website node aligned with the configured canonical %s',
+    (origin) => {
+      vi.stubEnv('NEXT_PUBLIC_APP_URL', origin);
+      const data = businessStructuredData({ name: 'Business display name' })!;
+      const websites = data['@graph'].filter((node) => node['@type'] === 'WebSite');
+      expect(websites).toHaveLength(1);
+      expect(websites[0]).toMatchObject({
+        '@id': origin + '#website',
+        name: 'Umiya Florist',
+        alternateName: 'Umiya Florist Ahmedabad',
+        url: publicPageMetadata(homePageSeo.title, homePageSeo.description).alternates?.canonical,
+        publisher: { '@id': origin + '#business' },
+      });
+    },
+  );
   it('keeps local and deployment previews unindexed', () => {
     vi.stubEnv('NEXT_PUBLIC_APP_URL', 'http://127.0.0.1:3000');
     expect(publicPageMetadata('Home', 'Details').robots).toMatchObject({ index: false });

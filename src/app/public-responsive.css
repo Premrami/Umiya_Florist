@@ -71,6 +71,16 @@
   scroll-margin-top: 32px;
 }
 
+/* Cover fractional-pixel panel edges without moving or resizing the photo. */
+@media (min-width: 701px) {
+  .website .hero-image {
+    background: var(--lux-pearl);
+  }
+  .website .hero-image > .image-shade {
+    left: -1px;
+  }
+}
+
 /* Content-driven hero height keeps both actions available at high zoom. */
 .website .hero {
   height: auto;
