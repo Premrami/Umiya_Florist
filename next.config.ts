@@ -16,6 +16,15 @@ const config: NextConfig = {
       { protocol: 'https', hostname: '*.supabase.co' },
     ],
   },
+  // TEMPORARY LOCAL OG PREVIEW: remove this method after review.
+  async rewrites() {
+    if (process.env.NODE_ENV !== 'development') return [];
+    const has = [{ type: 'host' as const, value: '(?:localhost|127[.]0[.]0[.]1)' }];
+    return [
+      { source: '/og-preview', destination: 'http://127.0.0.1:3110/', has },
+      { source: '/og-preview/:path*', destination: 'http://127.0.0.1:3110/:path*', has },
+    ];
+  },
   async redirects() {
     const origin = publicSiteOrigin();
     if (!origin || isPreviewDeployment() || process.env.ENFORCE_CANONICAL_HOST !== 'true')

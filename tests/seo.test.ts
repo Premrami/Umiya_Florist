@@ -4,6 +4,7 @@ import { launchChecks } from '../src/lib/readiness';
 import {
   businessStructuredData,
   homePageSeo,
+  homePageSocialDescription,
   publicPageMetadata,
   publicSiteOrigin,
   serializeJsonLd,
@@ -15,18 +16,23 @@ describe('production SEO', () => {
     const title = 'Umiya Florist | Wedding & Event Flower Decoration';
     const description =
       'Premium wedding, engagement, birthday and event flower decoration by Umiya Florist. Based in Ahmedabad. Get a customized quote for your celebration.';
-    const metadata = publicPageMetadata(homePageSeo.title, homePageSeo.description);
+    const metadata = publicPageMetadata(
+      homePageSeo.title,
+      homePageSeo.description,
+      '/',
+      homePageSocialDescription,
+    );
     expect(metadata).toMatchObject({
       title,
       description,
       alternates: { canonical: 'https://www.umiyaflorist.com/' },
       openGraph: {
         title,
-        description,
+        description: homePageSocialDescription,
         siteName: 'Umiya Florist',
         url: 'https://www.umiyaflorist.com/',
       },
-      twitter: { card: 'summary_large_image', title, description },
+      twitter: { card: 'summary_large_image', title, description: homePageSocialDescription },
     });
   });
   it('never emits a canonical for local/private origins', () => {

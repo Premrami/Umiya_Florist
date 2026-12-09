@@ -14,15 +14,23 @@ export const homePageSeo = {
   description:
     'Premium wedding, engagement, birthday and event flower decoration by Umiya Florist. Based in Ahmedabad. Get a customized quote for your celebration.',
 };
-export function publicPageMetadata(title: string, description: string, path = '/'): Metadata {
+export const homePageSocialDescription =
+  'Premium wedding, engagement and event flower decoration. Beautifully crafted for every celebration.';
+
+export function publicPageMetadata(
+  title: string,
+  description: string,
+  path = '/',
+  socialDescription = description,
+): Metadata {
   const origin = publicSiteOrigin();
   const url = origin ? new URL(path, origin).href : undefined;
   const image = origin
     ? {
-        url: origin + '/images/social-card.jpg',
+        url: origin + '/images/social-card.png',
         width: 1200,
         height: 630,
-        alt: 'Umiya Florist — Flowers for every occasion',
+        alt: 'Umiya Florist — Flowers for Every Occasion',
       }
     : undefined;
   return {
@@ -33,7 +41,7 @@ export function publicPageMetadata(title: string, description: string, path = '/
     ...(url ? { alternates: { canonical: url } } : {}),
     openGraph: {
       title,
-      description,
+      description: socialDescription,
       type: 'website',
       siteName: websiteIdentity.name,
       ...(url ? { url } : {}),
@@ -42,7 +50,7 @@ export function publicPageMetadata(title: string, description: string, path = '/
     twitter: {
       card: 'summary_large_image',
       title,
-      description,
+      description: socialDescription,
       ...(image ? { images: [image.url] } : {}),
     },
   };

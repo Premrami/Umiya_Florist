@@ -38,9 +38,9 @@ describe('domain migration', () => {
     expect(metadata.alternates?.canonical).toBe(production + '/');
     expect(metadata.openGraph).toMatchObject({
       url: production + '/',
-      images: [{ url: production + '/images/social-card.jpg' }],
+      images: [{ url: production + '/images/social-card.png' }],
     });
-    expect(metadata.twitter).toMatchObject({ images: [production + '/images/social-card.jpg'] });
+    expect(metadata.twitter).toMatchObject({ images: [production + '/images/social-card.png'] });
     expect(JSON.stringify(businessStructuredData({}))).not.toContain('netlify.app');
     expect(sitemap().map((entry) => entry.url)).toEqual([
       production + '/',
