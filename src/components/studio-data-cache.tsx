@@ -2,6 +2,7 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 
 type Snapshot = {
+  fetchedAt?: number;
   rows: Record<string, any>[];
   count: number;
   overview: Record<string, any>;

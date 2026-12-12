@@ -1,11 +1,12 @@
 import { authorize, apiError } from '@/lib/auth';
+import { can } from '@/lib/business';
 export async function GET(req: Request) {
   try {
     const { db, profile } = await authorize();
     const u = new URL(req.url),
       kind = u.searchParams.get('kind');
     if (kind === 'consented') {
-      await authorize('marketing');
+      if (!can(profile.role, 'marketing')) throw new Error('FORBIDDEN');
       const { data, error } = await db
         .from('customers')
         .select('id,name,phone,whatsapp')
@@ -17,7 +18,7 @@ export async function GET(req: Request) {
       return Response.json({ data });
     }
     if (kind === 'customer_history') {
-      await authorize('crm');
+      if (!can(profile.role, 'crm')) throw new Error('FORBIDDEN');
       const id = u.searchParams.get('id');
       const tables = [
         'customer_addresses',
@@ -28,15 +29,22 @@ export async function GET(req: Request) {
         'events',
       ];
       const history: Record<string, unknown> = {};
-      for (const table of tables) {
-        if (table === 'payments') continue;
-        const { data, error } = await db.from(table).select('*').eq('customer_id', id).limit(100);
-        history[table] = error ? 'Access restricted' : data;
-      }
+      await Promise.all(
+        tables
+          .filter((table) => table !== 'payments')
+          .map(async (table) => {
+            const { data, error } = await db
+              .from(table)
+              .select('*')
+              .eq('customer_id', id)
+              .limit(100);
+            history[table] = error ? 'Access restricted' : data;
+          }),
+      );
       return Response.json({ data: history });
     }
     if (kind === 'event_tasks') {
-      await authorize('operations');
+      if (!can(profile.role, 'operations')) throw new Error('FORBIDDEN');
       const { data, error } = await db
         .from('event_tasks')
         .select('*')
@@ -46,7 +54,7 @@ export async function GET(req: Request) {
       return Response.json({ data });
     }
     if (kind === 'subscription_items') {
-      await authorize('operations');
+      if (!can(profile.role, 'operations')) throw new Error('FORBIDDEN');
       const id = u.searchParams.get('id');
       const { data, error } = await db
         .from('subscription_items')

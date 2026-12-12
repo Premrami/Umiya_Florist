@@ -4,7 +4,9 @@ const mocks = vi.hoisted(() => ({
   dispatch: vi.fn(),
   callbacks: [] as Array<() => Promise<void>>,
 }));
-vi.mock('../src/lib/supabase/server', () => ({ service: () => ({ rpc: mocks.rpc }) }));
+vi.mock('../src/lib/supabase/server', () => ({
+  service: () => ({ rpc: (...args: unknown[]) => ({ abortSignal: () => mocks.rpc(...args) }) }),
+}));
 vi.mock('../src/lib/inquiry-alerts', () => ({ dispatchInquiryAlerts: mocks.dispatch }));
 vi.mock('next/server', () => ({
   after: (callback: () => Promise<void>) => {
@@ -56,6 +58,25 @@ describe('saved inquiries and alert dispatch', () => {
     mocks.rpc.mockResolvedValue({ data: null, error: { message: 'Save failed' } });
     expect((await POST(request())).status).toBe(503);
     expect(mocks.callbacks).toHaveLength(0);
+  });
+  it('never confirms success without a valid saved database ID', async () => {
+    for (const data of [null, '', 'not-a-uuid']) {
+      mocks.rpc.mockResolvedValue({ data, error: null });
+      expect((await POST(request())).status).toBe(503);
+    }
+    expect(mocks.callbacks).toHaveLength(0);
+  });
+  it('uses separate Netlify connection buckets and ignores spoofed forwarded-for', async () => {
+    vi.stubEnv('NETLIFY', 'true');
+    mocks.rpc.mockResolvedValue({ data: payload.idempotency_key, error: null });
+    for (const ip of ['192.0.2.1', '192.0.2.2']) {
+      const req = request();
+      req.headers.set('x-nf-client-connection-ip', ip);
+      req.headers.set('x-forwarded-for', '198.51.100.9');
+      const result = await POST(req);
+      expect(result.headers.get('Server-Timing')).toMatch(/^inquiry_db;dur=/);
+    }
+    expect(mocks.rpc.mock.calls[0][1].p_rate_key).not.toBe(mocks.rpc.mock.calls[1][1].p_rate_key);
   });
   it('keeps the worker closed without the exact configured bearer token', async () => {
     vi.stubEnv('CRON_SECRET', 's'.repeat(32));

@@ -854,6 +854,7 @@ function InquiryForm({ type, compact = false }: { type: string; compact?: boolea
     key.current ||= crypto.randomUUID();
     try {
       const r = await fetch('/api/public/inquiries', {
+        signal: AbortSignal.timeout(20000),
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -863,7 +864,9 @@ function InquiryForm({ type, compact = false }: { type: string; compact?: boolea
           marketing_consent: false,
         }),
       });
-      const json = await r.json();
+      const json = await r
+        .json()
+        .catch(() => ({ error: 'The server could not confirm your inquiry. Please retry.' }));
       if (!r.ok) {
         const field = typeof json.field === 'string' ? form.elements.namedItem(json.field) : null;
         if (field instanceof HTMLElement) {
@@ -871,15 +874,25 @@ function InquiryForm({ type, compact = false }: { type: string; compact?: boolea
           field.setAttribute('aria-describedby', statusId);
           field.focus();
         }
-        throw new Error(json.error);
+        throw new Error(json.error || 'Your inquiry could not be confirmed. Please retry.');
       }
+      if (json.received !== true)
+        throw new Error('Your inquiry could not be confirmed. Please retry.');
       setSuccess(true);
       form.reset();
       setSummary({});
       setFieldErrors({});
       key.current = '';
     } catch (e) {
-      setStatus(e instanceof Error ? e.message : 'Please try again.');
+      setStatus(
+        e instanceof Error && ['TimeoutError', 'AbortError'].includes(e.name)
+          ? 'Your inquiry is taking longer than expected. Your details are kept here. Please retry to confirm it without creating a duplicate.'
+          : e instanceof TypeError
+            ? 'Please check your connection and retry. Your details have been kept.'
+            : e instanceof Error
+              ? e.message
+              : 'Please try again.',
+      );
     } finally {
       submitting.current = false;
       setBusy(false);

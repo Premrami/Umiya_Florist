@@ -109,3 +109,43 @@ it('ignores a late search response after a newer query has finished', async () =
   expect(screen.queryByText('Outdated result')).toBeNull();
   expect(screen.getByText('Newest result')).toBeTruthy();
 });
+
+it('loads customer lookups only where needed and shares them privately across tabs', async () => {
+  const fetch = vi.fn(() => Promise.resolve(response([])));
+  vi.stubGlobal('fetch', fetch);
+  const owner = (module: string) => (
+    <StudioDataCache>
+      <Admin key={module} module={module} profile={{ ...profile, role: 'owner' }} />
+    </StudioDataCache>
+  );
+  const view = render(owner('cms'));
+  await screen.findByText('A fresh start.');
+  expect(
+    fetch.mock.calls.filter((args: unknown[]) => args[0] === '/api/admin/lookups'),
+  ).toHaveLength(0);
+  view.rerender(owner('invoices'));
+  await waitFor(() =>
+    expect(
+      fetch.mock.calls.filter((args: unknown[]) => args[0] === '/api/admin/lookups'),
+    ).toHaveLength(1),
+  );
+  view.rerender(owner('subscriptions'));
+  await screen.findByText('Subscriptions', { selector: 'h1' });
+  expect(
+    fetch.mock.calls.filter((args: unknown[]) => args[0] === '/api/admin/lookups'),
+  ).toHaveLength(1);
+});
+it('leaves a timed-out read retryable instead of stuck loading', async () => {
+  const fetch = vi
+    .fn()
+    .mockRejectedValueOnce(new DOMException('Timed out', 'TimeoutError'))
+    .mockResolvedValue(response([photo]));
+  vi.stubGlobal('fetch', fetch);
+  render(workspace('services'));
+  await waitFor(() =>
+    expect(screen.getByRole('alert').textContent).toContain('Loading took too long. Please retry.'),
+  );
+  expect(screen.queryByText('Loading your records…')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  await screen.findByText('Original floral setup');
+});

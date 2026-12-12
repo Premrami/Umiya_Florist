@@ -34,6 +34,7 @@ beforeAll(async () => {
     '012_billing_identity.sql',
     '013_delete_sections.sql',
     '014_inquiry_notifications.sql',
+    '015_inquiry_retries.sql',
   ])
     await db.exec(
       (await readFile('supabase/migrations/' + file, 'utf8')).replace(
@@ -392,6 +393,92 @@ describe.sequential('database workflows', () => {
       ).toHaveLength(2);
     },
   );
+  it('acknowledges saved retries without consuming quota, even when the bucket is full', async () => {
+    await role('service_role');
+    const payload = {
+      name: 'Retry fixture',
+      phone: '+12025550123',
+      type: 'General',
+      message: 'Offline only',
+      idempotency_key: randomUUID(),
+    };
+    const first = await one('select submit_inquiry($1::jsonb,$2) as id', [
+      JSON.stringify(payload),
+      'retry-full',
+    ]);
+    await db.query("update inquiry_limits set hits=5 where key='retry-full'");
+    for (let retry = 0; retry < 6; retry++) {
+      expect(
+        (
+          await one('select submit_inquiry($1::jsonb,$2) as id', [
+            JSON.stringify(payload),
+            'retry-full',
+          ])
+        ).id,
+      ).toBe(first.id);
+    }
+    expect((await one("select hits from inquiry_limits where key='retry-full'")).hits).toBe(5);
+    expect(
+      (
+        await db.query('select id from inquiries where idempotency_key=$1', [
+          payload.idempotency_key,
+        ])
+      ).rows,
+    ).toHaveLength(1);
+    expect(
+      (await db.query('select id from inquiry_notifications where inquiry_id=$1', [first.id])).rows,
+    ).toHaveLength(2);
+    await expect(
+      db.query('select submit_inquiry($1::jsonb,$2)', [
+        JSON.stringify({ ...payload, idempotency_key: randomUUID() }),
+        'retry-full',
+      ]),
+    ).rejects.toThrow('Too many inquiries');
+  });
+  it('keeps migration 015 and its rollback data-preserving and server-only', async () => {
+    await db.exec('reset role');
+    const metadata = async () =>
+      (
+        await db.query(`
+      select relname,relrowsecurity,relforcerowsecurity from pg_class
+      where relnamespace='public'::regnamespace and relkind='r' order by relname
+    `)
+      ).rows;
+    const counts = async () =>
+      (
+        await db.query(`select
+      (select count(*) from customers) as customers,
+      (select count(*) from inquiries) as inquiries,
+      (select count(*) from inquiry_notifications) as jobs`)
+      ).rows;
+    const beforeRls = await metadata(),
+      beforeCounts = await counts();
+    const fnOwner = await one(
+      "select proowner::text as owner from pg_proc where oid='public.submit_inquiry(jsonb,text)'::regprocedure",
+    );
+    for (const path of [
+      'supabase/rollback/015_inquiry_retries.sql',
+      'supabase/migrations/015_inquiry_retries.sql',
+    ]) {
+      await db.exec(await readFile(path, 'utf8'));
+      expect(await metadata()).toEqual(beforeRls);
+      expect(await counts()).toEqual(beforeCounts);
+      expect(
+        await one(
+          "select proowner::text as owner from pg_proc where oid='public.submit_inquiry(jsonb,text)'::regprocedure",
+        ),
+      ).toEqual(fnOwner);
+      for (const role of ['anon', 'authenticated', 'service_role']) {
+        const result = await one(
+          "select has_function_privilege($1,'public.submit_inquiry(jsonb,text)','EXECUTE') as allowed",
+          [role],
+        );
+        expect(result.allowed).toBe(role === 'service_role');
+      }
+      await db.exec(await readFile('supabase/checks/015_inquiry_preflight.sql', 'utf8'));
+    }
+    await role('service_role');
+  });
   it('queues each inquiry once per channel and prevents concurrent or uncertain duplicate sends', async () => {
     await role('service_role');
     const payload = {

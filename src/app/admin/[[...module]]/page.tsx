@@ -14,8 +14,10 @@ export default async function Page({ params }: { params: Promise<{ module?: stri
   let auth;
   try {
     auth = await authorize();
-  } catch {
-    redirect('/login');
+  } catch (error) {
+    if (error instanceof Error && ['UNAUTHORIZED', 'FORBIDDEN'].includes(error.message))
+      redirect('/login');
+    throw error;
   }
   const activeModule = path[0];
   if (specs[activeModule] && !can(auth.profile.role, specs[activeModule].permission))

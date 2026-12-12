@@ -18,7 +18,9 @@ export async function proxy(req: NextRequest) {
       },
     },
   );
-  await db.auth.getUser();
+  // Verify asymmetric JWTs locally against cached JWKS; refresh expired sessions via SSR.
+  // Every protected page/API still performs authorize() and an active-profile check.
+  await db.auth.getClaims();
   return response;
 }
-export const config = { matcher: ['/admin/:path*', '/api/admin/:path*', '/login'] };
+export const config = { matcher: ['/admin/:path*', '/login'] };

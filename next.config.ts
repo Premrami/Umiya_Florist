@@ -4,6 +4,12 @@ import { isPreviewDeployment, publicSiteOrigin } from './src/lib/public-origin.m
 assertProductionOrigin();
 const config: NextConfig = {
   poweredByHeader: false,
+  // Hosting detection is captured at build time; Netlify build-only variables need not exist in Functions.
+  // This is a non-secret platform label, never a credential or user-supplied proxy header.
+  env: {
+    INQUIRY_TRUSTED_PROXY:
+      process.env.NETLIFY === 'true' ? 'netlify' : process.env.VERCEL ? 'vercel' : 'none',
+  },
   experimental: { agentUpgrade: 'security' },
   outputFileTracingIncludes: {
     '/api/admin/pdf': ['./public/fonts/**'],

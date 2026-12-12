@@ -9,7 +9,7 @@ import { LaunchReadiness } from './launch-readiness';
 import Link from 'next/link';
 import { MobileDock } from './mobile-dock';
 import { InquiryAlertPanel } from './inquiry-alert-panel';
-import { useEffect, useRef, useState, useCallback, useId } from 'react';
+import { useEffect, useRef, useState, useCallback, useId, useTransition } from 'react';
 import {
   Flower2,
   LayoutDashboard,
@@ -85,7 +85,9 @@ const names = [
 const human = (s: string) => s.replaceAll('_', ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 async function api(path: string, body?: unknown, signal?: AbortSignal) {
   const res = await fetch(path, {
-    signal,
+    signal: body
+      ? signal
+      : AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout(15000)]),
     ...(body
       ? {
           method: 'POST',
@@ -94,7 +96,9 @@ async function api(path: string, body?: unknown, signal?: AbortSignal) {
         }
       : {}),
   });
-  const json = await res.json();
+  const json = await res
+    .json()
+    .catch(() => ({ error: 'The server could not complete the request. Please retry.' }));
   if (!res.ok)
     throw Object.assign(new Error(json.error ?? 'Request failed'), {
       field: json.field,
@@ -127,6 +131,14 @@ function value(key: string, v: any) {
 }
 export function Admin({ module, profile }: { module: string; profile: Row }) {
   const router = useRouter();
+  const [navigating, startNavigation] = useTransition();
+  const [destination, setDestination] = useState('');
+  function navigate(event: { preventDefault: () => void }, path: string, label: string) {
+    event.preventDefault();
+    setMobile(false);
+    setDestination(label);
+    startNavigation(() => router.push(path));
+  }
   const workspaceCache = useStudioDataCache();
   const [localCache] = useState<StudioCache>(() => new Map());
   const cache = workspaceCache ?? localCache;
@@ -147,7 +159,9 @@ export function Admin({ module, profile }: { module: string; profile: Row }) {
     [edit, setEdit] = useState<Row | null>(null),
     [action, setAction] = useState<{ name: string; row?: Row } | null>(null),
     [overview, setOverview] = useState<Row>(initialSnapshot?.overview ?? {}),
-    [customers, setCustomers] = useState<Row[]>([]),
+    [customers, setCustomers] = useState<Row[]>(
+      () => cache.get(JSON.stringify([profile.id, profile.role, 'customer-lookups']))?.rows ?? [],
+    ),
     [detail, setDetail] = useState<Row | null>(null),
     [ledger, setLedger] = useState<Row[]>([]),
     [share, setShare] = useState<Row | null>(null),
@@ -160,6 +174,7 @@ export function Admin({ module, profile }: { module: string; profile: Row }) {
     if (!mobile) return;
     const previous = document.activeElement as HTMLElement | null;
     const oldOverflow = document.body.style.overflow;
+    // eslint-disable-next-line react-hooks/immutability -- This effect locks scrolling while the mobile sidebar is open and restores it on cleanup.
     document.body.style.overflow = 'hidden';
     const focusable = () =>
       Array.from(sidebarRef.current?.querySelectorAll<HTMLElement>('a, button') ?? []).filter(
@@ -229,6 +244,8 @@ export function Admin({ module, profile }: { module: string; profile: Row }) {
         controller.signal,
       );
       if (controller.signal.aborted) return;
+      if (module === 'clients')
+        cache.delete(JSON.stringify([profile.id, profile.role, 'customer-lookups']));
       const snapshot = {
         rows: summary ? [] : (result.data ?? []),
         count: summary ? 0 : (result.count ?? 0),
@@ -248,11 +265,17 @@ export function Admin({ module, profile }: { module: string; profile: Row }) {
         setCount(0);
         setOverview({});
       }
-      setError(e instanceof Error ? e.message : 'Could not load records');
+      setError(
+        e != null && typeof e === 'object' && 'name' in e && e.name === 'TimeoutError'
+          ? 'Loading took too long. Please retry.'
+          : e instanceof Error
+            ? e.message
+            : 'Could not load records',
+      );
     } finally {
       if (!controller.signal.aborted) setBusy(false);
     }
-  }, [cache, cacheKey, module, page, search, showDeletedPhotos]);
+  }, [cache, cacheKey, module, page, search, showDeletedPhotos, profile.id, profile.role]);
   useEffect(() => {
     // Debounce typed searches only; opening a tab should start immediately.
     const timer = setTimeout(() => void load(), search ? 200 : 0);
@@ -262,11 +285,29 @@ export function Admin({ module, profile }: { module: string; profile: Row }) {
     };
   }, [load, search]);
   useEffect(() => {
-    if (can(profile.role, 'crm') || can(profile.role, 'finance'))
-      api('/api/admin/lookups')
-        .then((r) => setCustomers(r.data ?? []))
-        .catch(() => {});
-  }, [profile.role]);
+    // Customer selectors/names are needed only in these workflows, not every Studio tab.
+    if (
+      !['subscriptions', 'events', 'quotations', 'invoices', 'payments'].includes(module) ||
+      !(can(profile.role, 'crm') || can(profile.role, 'finance'))
+    )
+      return;
+    const key = JSON.stringify([profile.id, profile.role, 'customer-lookups']);
+    const cached = cache.get(key);
+    if (cached?.fetchedAt && Date.now() - cached.fetchedAt < 60000) return;
+    const controller = new AbortController();
+    api('/api/admin/lookups', undefined, controller.signal)
+      .then((r) => {
+        if (controller.signal.aborted) return;
+        const rows = r.data ?? [];
+        cache.set(key, { rows, count: rows.length, overview: {}, fetchedAt: Date.now() });
+        setCustomers(rows);
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted)
+          setError(error instanceof Error ? error.message : 'Could not load clients.');
+      });
+    return () => controller.abort();
+  }, [cache, module, profile.id, profile.role]);
   async function run(name: string, data: Row = {}) {
     setError('');
     try {
@@ -564,8 +605,10 @@ export function Admin({ module, profile }: { module: string; profile: Row }) {
               <Link
                 key={m}
                 href={'/admin/' + m}
-                onMouseEnter={() => router.prefetch('/admin/' + m)}
-                onFocus={() => router.prefetch('/admin/' + m)}
+                prefetch={false}
+                onNavigate={(event) =>
+                  navigate(event, '/admin/' + m, names[i] ?? specs[m]?.title ?? m)
+                }
                 className={m === module ? 'active' : ''}
                 aria-current={m === module ? 'page' : undefined}
                 onClick={() => setMobile(false)}
@@ -616,6 +659,9 @@ export function Admin({ module, profile }: { module: string; profile: Row }) {
               specs[item]?.title ??
               item,
             href: '/admin/' + item,
+            prefetch: false as const,
+            onNavigate: (event: { preventDefault: () => void }) =>
+              navigate(event, '/admin/' + item, specs[item]?.title ?? item),
             icon: icons[modules.findIndex((entry) => entry === item)] ?? Flower2,
             active: module === item && !mobile,
             onClick: () => setMobile(false),
@@ -640,7 +686,11 @@ export function Admin({ module, profile }: { module: string; profile: Row }) {
             <Menu size={20} />
           </button>
           <span>
-            Workspace <span className="muted">/ {module === 'dashboard' ? 'Overview' : title}</span>
+            Workspace{' '}
+            <span className="muted" aria-live="polite">
+              /{' '}
+              {navigating ? `Opening ${destination}…` : module === 'dashboard' ? 'Overview' : title}
+            </span>
           </span>
           <div className="admin-user">
             <span className="live-dot" /> Studio workspace{' '}
@@ -781,7 +831,13 @@ export function Admin({ module, profile }: { module: string; profile: Row }) {
                   <div className="panel-heading">
                     <h2>Upcoming celebrations</h2>
                     {can(profile.role, 'operations') && (
-                      <Link href="/admin/events">View events ↗</Link>
+                      <Link
+                        prefetch={false}
+                        onNavigate={(event) => navigate(event, '/admin/events', 'Events')}
+                        href="/admin/events"
+                      >
+                        View events ↗
+                      </Link>
                     )}
                   </div>
                   {(overview.upcoming_events ?? []).length ? (
@@ -811,7 +867,13 @@ export function Admin({ module, profile }: { module: string; profile: Row }) {
                   <div className="panel-heading">
                     <h2>Recent inquiries</h2>
                     {can(profile.role, 'crm') && (
-                      <Link href="/admin/inquiries">View inquiries ↗</Link>
+                      <Link
+                        prefetch={false}
+                        onNavigate={(event) => navigate(event, '/admin/inquiries', 'Inquiries')}
+                        href="/admin/inquiries"
+                      >
+                        View inquiries ↗
+                      </Link>
                     )}
                   </div>
                   {overview.recent_inquiries?.length ? (
@@ -843,7 +905,14 @@ export function Admin({ module, profile }: { module: string; profile: Row }) {
                 ]
                   .filter(([p]) => can(profile.role, p))
                   .map(([, path, label]) => (
-                    <Link key={path} href={'/admin/' + path}>
+                    <Link
+                      key={path}
+                      prefetch={false}
+                      onNavigate={(event) =>
+                        navigate(event, '/admin/' + path, specs[path]?.title ?? path)
+                      }
+                      href={'/admin/' + path}
+                    >
                       {label}
                       <ArrowUpRight size={16} />
                     </Link>

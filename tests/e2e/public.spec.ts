@@ -894,3 +894,52 @@ for (const openerLabel of ['Plan Your Event', 'Enquire About Daily Flowers']) {
     await expect(dialog).toHaveCount(0);
   });
 }
+
+test('enquiry timeout and malformed acknowledgements preserve data and the retry key', async ({
+  page,
+}) => {
+  const attempts: Record<string, unknown>[] = [];
+  await page.route('**/api/public/inquiries', async (route) => {
+    attempts.push(route.request().postDataJSON());
+    if (attempts.length === 1) {
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      await route.fulfill({ status: 201, json: { received: true } }).catch(() => {});
+    } else if (attempts.length === 2) {
+      await route.fulfill({
+        status: 502,
+        contentType: 'text/html',
+        body: '<html>Gateway unavailable</html>',
+      });
+    } else if (attempts.length === 3) {
+      await route.fulfill({ status: 200, json: {} });
+    } else await route.fulfill({ status: 201, json: { received: true } });
+  });
+  await page.goto('/?intro=0#contact');
+  const form = page.locator('#contact form');
+  await form.getByLabel('Your name').fill('Local timeout fixture');
+  await form.getByLabel('Phone number').fill('+12025550123');
+  await form
+    .getByLabel('What can we create for you?')
+    .fill('Preserve this enquiry after a network timeout.');
+  // Shorten only the browser test deadline; production keeps the 20-second limit.
+  await page.evaluate(() => {
+    const native = AbortSignal.timeout.bind(AbortSignal);
+    let first = true;
+    AbortSignal.timeout = (ms) => native(first ? ((first = false), 100) : ms);
+  });
+  await form.getByRole('button', { name: 'Send Your Inquiry' }).click();
+  await expect(form.getByRole('status')).toContainText('taking longer than expected');
+  for (const expected of ['could not confirm', 'could not be confirmed']) {
+    await expect(form.getByLabel('Your name')).toHaveValue('Local timeout fixture');
+    await form.getByRole('button', { name: 'Send Your Inquiry' }).click();
+    await expect(form.getByRole('status')).toContainText(expected);
+    await expect(page.getByRole('dialog', { name: 'Inquiry sent', exact: true })).toHaveCount(0);
+  }
+  await form.getByRole('button', { name: 'Send Your Inquiry' }).click();
+  await expect(page.getByRole('dialog', { name: 'Inquiry sent', exact: true })).toBeVisible();
+  expect(attempts).toHaveLength(4);
+  expect(new Set(attempts.map((a) => a.idempotency_key)).size).toBe(1);
+  expect(
+    attempts.every((a) => a.message === 'Preserve this enquiry after a network timeout.'),
+  ).toBe(true);
+});
