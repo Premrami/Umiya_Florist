@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { introBootstrapScript } from '@/lib/intro-bootstrap';
 import { homePageSeo, publicSiteOrigin } from '@/lib/seo';
 import localFont from 'next/font/local';
 import { WebVitals } from '@/components/web-vitals';
@@ -67,7 +68,18 @@ export const metadata: Metadata = {
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${displayFont.variable} ${bodyFont.variable}`}>
+    <html
+      lang="en"
+      className={`${displayFont.variable} ${bodyFont.variable}`}
+      suppressHydrationWarning
+    >
+      <head>
+        {/* Native parser-time fail-open/session check: deliberately independent of Next.js chunks. */}
+        <script
+          id="umiya-intro-bootstrap"
+          dangerouslySetInnerHTML={{ __html: introBootstrapScript }}
+        />
+      </head>
       <body>
         <svg
           width="0"

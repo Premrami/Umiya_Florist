@@ -1,11 +1,25 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import type gsap from 'gsap';
 import approvedLogoShapes from '@/lib/intro-logo-shapes.json';
 import { EntranceReadyContext } from './entrance-context';
 
-const INTRO_SEEN = 'umiya-seed-intro-v2';
+import {
+  INTRO_COMPLETE_EVENT,
+  introReady,
+  introServerSnapshot,
+  subscribeIntro,
+} from '@/lib/intro-bootstrap';
+
+// Start fetching the existing animation module as soon as this client module evaluates.
+// Returning visitors do not fetch it just for the intro. Failure still opens the page natively.
+let animationModule: Promise<typeof import('gsap')> | undefined;
+function loadIntroAnimation() {
+  return (animationModule ??= import('gsap'));
+}
+if (typeof window !== 'undefined' && window.__umiyaIntro?.phase === 'active')
+  void loadIntroAnimation().catch(() => window.__umiyaIntro?.close('animation-import-error'));
 
 // Keep the y's main strokes in the petal morph; grow its trailing stem and bud last.
 function clipYBody(points: number[][]) {
@@ -403,53 +417,24 @@ function AnimatedLogo() {
   );
 }
 
-function BrandIntro({ onStart, onComplete }: { onStart: () => void; onComplete: () => void }) {
+function BrandIntro() {
   const root = useRef<HTMLElement>(null);
-  const complete = useRef<() => void>(() => {});
   useEffect(() => {
-    const intro = new URLSearchParams(window.location.search).get('intro');
-    const forced = intro === '1';
-    if (
-      matchMedia('(prefers-reduced-motion: reduce)').matches ||
-      intro === '0' ||
-      (!forced && location.hash && location.hash !== '#home')
-    ) {
-      onComplete();
-      return;
-    }
-    let finished = false;
-    const finish = () => {
-      if (finished) return;
-      finished = true;
-      try {
-        sessionStorage.setItem(INTRO_SEEN, 'seen');
-      } catch {
-        /* The website still opens without storage. */
-      }
-      onComplete();
-    };
-    complete.current = finish;
-    onStart();
-    const priorOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    root.current?.focus({ preventScroll: true });
-    const keydown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') finish();
-      if (event.key === 'Tab') {
-        event.preventDefault();
-        root.current?.querySelector<HTMLButtonElement>('button')?.focus();
-      }
-    };
-    document.addEventListener('keydown', keydown);
-    let fallback = window.setTimeout(finish, 15000);
+    const controller = window.__umiyaIntro;
+    if (!controller || controller.phase !== 'active') return;
     let disposed = false;
     let context: gsap.Context | undefined;
-    void import('gsap')
+    const finish = () => controller.close('animation-complete');
+    // Native Skip/deadline must also release any in-progress hero tween if React stalls.
+    const cancel = () => context?.revert();
+    window.addEventListener(INTRO_COMPLETE_EVENT, cancel, { once: true });
+    void loadIntroAnimation()
       .then(({ default: gsap }) => {
-        if (disposed || finished) return;
-        clearTimeout(fallback);
-        fallback = window.setTimeout(finish, 10000);
-        context = gsap.context(() => {
+        if (disposed || controller.phase !== 'active') return;
+        if (!controller.startAnimation()) return;
+        // Own the context before setup, so a partial setup error can always be reverted.
+        context = gsap.context(() => {}, document.querySelector('.home-entrance-shell')!);
+        context.add(() => {
           const paths = root.current!.querySelectorAll<SVGPathElement>(
             '.intro-roots path,.intro-stem,.intro-flourish-reveal,.intro-y-stem',
           );
@@ -477,6 +462,7 @@ function BrandIntro({ onStart, onComplete }: { onStart: () => void; onComplete: 
           const flight = { progress: 0 };
           const flower = root.current!.querySelector<SVGGElement>('.intro-flower')!;
           const timeline = gsap.timeline({ onComplete: finish });
+          // Original 9.8-second seed → bloom → logo clock, with no time scaling.
           timeline
             .set('.intro-scene', { xPercent: -50, yPercent: -50, x: 0, y: 0 })
             .set('.intro-logo', { xPercent: -50, yPercent: -50, x: 0, y: 0 })
@@ -602,20 +588,39 @@ function BrandIntro({ onStart, onComplete }: { onStart: () => void; onComplete: 
               8.2,
             )
             .to('.intro-caption', { opacity: 0.7, y: 0, duration: 0.55 }, 8.35)
+            .fromTo(
+              '.home-entrance-content .hero .reveal',
+              { y: 22, opacity: 0 },
+              {
+                y: 0,
+                opacity: 1,
+                duration: 1.5,
+                stagger: 0.18,
+                ease: 'power2.out',
+                clearProps: 'transform,opacity',
+              },
+              7,
+            )
+            .fromTo(
+              '.home-entrance-content .hero-image',
+              { scale: 1.035 },
+              { scale: 1, duration: 2.8, ease: 'sine.out', clearProps: 'transform' },
+              7,
+            )
             .to('.intro-progress-fill', { scaleX: 1, duration: 9.05, ease: 'none' }, 0)
             .to(root.current, { opacity: 0, duration: 0.75, ease: 'sine.inOut' }, 9.05);
-        }, root);
+        });
       })
-      .catch(finish);
+      .catch(() => {
+        cancel();
+        controller.close('animation-error');
+      });
     return () => {
       disposed = true;
-      complete.current = () => {};
-      context?.revert();
-      clearTimeout(fallback);
-      document.removeEventListener('keydown', keydown);
-      document.body.style.overflow = priorOverflow;
+      window.removeEventListener(INTRO_COMPLETE_EVENT, cancel);
+      cancel();
     };
-  }, [onComplete, onStart]);
+  }, []);
   return (
     <section
       ref={root}
@@ -638,9 +643,9 @@ function BrandIntro({ onStart, onComplete }: { onStart: () => void; onComplete: 
       <p className="intro-caption">Rooted in care. Made for your moments.</p>
       <div className="intro-bottom">
         <span>A LITTLE BEAUTY IS TAKING ROOT</span>
-        <button type="button" onClick={() => complete.current()}>
+        <a href="#main" className="intro-skip" data-intro-skip>
           Skip intro <span aria-hidden="true">↗</span>
-        </button>
+        </a>
       </div>
       <div className="intro-progress" aria-hidden="true">
         <span className="intro-progress-fill" />
@@ -653,18 +658,14 @@ function BrandIntro({ onStart, onComplete }: { onStart: () => void; onComplete: 
 }
 
 export function HomeEntrance({ children }: { children: React.ReactNode }) {
-  const [complete, setComplete] = useState(false);
-  const [playing, setPlaying] = useState(false);
-  const start = useCallback(() => setPlaying(true), []);
-  const finish = useCallback(() => {
-    setPlaying(false);
-    setComplete(true);
-  }, []);
+  const complete = useSyncExternalStore(subscribeIntro, introReady, introServerSnapshot);
   return (
     <EntranceReadyContext.Provider value={complete}>
-      {!complete && <BrandIntro onStart={start} onComplete={finish} />}
-      <div className="home-entrance-content" inert={playing} aria-hidden={playing || undefined}>
-        {children}
+      <div className="home-entrance-shell">
+        {!complete && <BrandIntro />}
+        <div className="home-entrance-content" suppressHydrationWarning>
+          {children}
+        </div>
       </div>
     </EntranceReadyContext.Provider>
   );

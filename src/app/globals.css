@@ -3433,6 +3433,7 @@ dialog[open] {
 
 /* First-visit botanical overture. All artwork is local and the final mark is the approved logo. */
 .brand-intro {
+  display: none;
   position: fixed;
   inset: 0;
   z-index: 100;
@@ -3441,6 +3442,14 @@ dialog[open] {
   background: #30050e;
   color: #f7f1e8;
   outline: none;
+}
+
+html[data-umiya-intro='active'] .brand-intro {
+  display: block;
+}
+
+html[data-umiya-intro='active'] body {
+  overflow: hidden;
 }
 
 .intro-ambient {
@@ -3579,7 +3588,7 @@ dialog[open] {
   letter-spacing: 0.22em;
 }
 
-.intro-bottom button {
+.intro-bottom .intro-skip {
   display: inline-flex;
   align-items: center;
   gap: 18px;
@@ -3590,7 +3599,7 @@ dialog[open] {
   border-bottom: 1px solid #c2a06d55 !important;
 }
 
-.intro-bottom button:is(:hover, :focus-visible) {
+.intro-bottom .intro-skip:is(:hover, :focus-visible) {
   color: #fff6e4;
   border-color: #c2a06d !important;
 }
@@ -3671,7 +3680,7 @@ dialog[open] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .brand-intro {
+  html[data-umiya-intro='active'] .brand-intro {
     display: none;
   }
 

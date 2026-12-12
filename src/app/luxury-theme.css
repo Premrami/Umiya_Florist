@@ -407,7 +407,7 @@ body {
 .mobile-nav::backdrop {
   background: #111111a6;
 }
-/* The original seed/flower/logo paths, timing and transforms are untouched. */
+/* The original seed/flower/logo paths, transforms and visual styling are retained. */
 .brand-intro {
   background: var(--lux-black);
   color: var(--lux-pearl);
@@ -418,7 +418,7 @@ body {
 :is(.intro-edition, .intro-kicker, .intro-bottom > span) {
   color: var(--lux-dusty);
 }
-:is(.intro-caption, .intro-bottom button) {
+:is(.intro-caption, .intro-bottom .intro-skip) {
   color: var(--lux-pearl);
 }
 .intro-progress {

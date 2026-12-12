@@ -19,20 +19,24 @@ export function startWebsiteMotion(root: RefObject<HTMLDivElement | null>) {
             element.getBoundingClientRect().top >= window.innerHeight * 0.9,
           ),
         );
-      gsap.from('.hero .reveal', {
-        y: 22,
-        opacity: 0,
-        duration: 1.15,
-        stagger: 0.1,
-        ease: 'power2.out',
-        clearProps: 'transform,opacity',
-      });
-      gsap.from('.hero-image', {
-        scale: 1.035,
-        duration: 1.8,
-        ease: 'sine.out',
-        clearProps: 'transform',
-      });
+      // The homepage intro already coordinates the hero with its exit. Never hide it
+      // again after a skip, deadline or returning visit. Standalone previews retain their reveal.
+      if (!document.documentElement.hasAttribute('data-umiya-intro')) {
+        gsap.from('.hero .reveal', {
+          y: 22,
+          opacity: 0,
+          duration: 1.15,
+          stagger: 0.1,
+          ease: 'power2.out',
+          clearProps: 'transform,opacity',
+        });
+        gsap.from('.hero-image', {
+          scale: 1.035,
+          duration: 1.8,
+          ease: 'sine.out',
+          clearProps: 'transform',
+        });
+      }
       const belowFold = (element: HTMLElement) => initialBelowFold.get(element) ?? false;
       // Reveal related copy together so headings, descriptions, and actions read as one sequence.
       gsap.utils

@@ -291,7 +291,7 @@ body {
   color: var(--brand-beige);
 }
 .intro-caption,
-.intro-bottom button {
+.intro-bottom .intro-skip {
   color: #f0ddd2;
 }
 .inquiry-dialog,
