@@ -11,3 +11,9 @@
   to = "https://www.umiyaflorist.com/:splat"
   status = 301
   force = true
+
+# Content-hashed responsive decoration covers; existing routing remains owned by Next.js.
+[[headers]]
+  for = "/images/decoration-covers/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"

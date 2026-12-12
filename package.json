@@ -14,7 +14,8 @@
     "format": "prettier --write src tests scripts docs *.ts *.mjs *.json README.md",
     "audit:responsive": "node scripts/audit-responsive.mjs",
     "check:release": "node scripts/check-release.mjs",
-    "build:release": "npm run check:release && npm run build"
+    "build:release": "npm run check:release && npm run build",
+    "images:decoration-covers": "node scripts/optimize-decoration-covers.mjs"
   },
   "dependencies": {
     "@fontsource-variable/cormorant-garamond": "^5.3.0",

@@ -1,0 +1,506 @@
+{
+  "/images/wedding-mandap-card-portrait.png": {
+    "width": 1049,
+    "height": 1499,
+    "sourceSha256": "f9cb98e04295770547117631b77f72e095272c522ba3f0af980386fcafac1f9d",
+    "quality": 90,
+    "comparison750": {
+      "beforeBytes": 464604,
+      "afterBytes": 319435,
+      "beforePsnr": 35.14475932094717,
+      "afterPsnr": 41.04183578028354
+    },
+    "avif": [
+      {
+        "width": 384,
+        "src": "/images/decoration-covers/wedding-mandap-card-portrait-384-fbcce521eb72.avif",
+        "bytes": 111079
+      },
+      {
+        "width": 750,
+        "src": "/images/decoration-covers/wedding-mandap-card-portrait-750-0c21fa8ab391.avif",
+        "bytes": 319435
+      },
+      {
+        "width": 828,
+        "src": "/images/decoration-covers/wedding-mandap-card-portrait-828-37248b80185c.avif",
+        "bytes": 366293
+      },
+      {
+        "width": 1049,
+        "src": "/images/decoration-covers/wedding-mandap-card-portrait-1049-063d73fc5d7a.avif",
+        "bytes": 506167
+      }
+    ],
+    "webp": [
+      {
+        "width": 384,
+        "src": "/images/decoration-covers/wedding-mandap-card-portrait-384-9d1777d508ba.webp",
+        "bytes": 138830
+      },
+      {
+        "width": 750,
+        "src": "/images/decoration-covers/wedding-mandap-card-portrait-750-f868e8b1ad91.webp",
+        "bytes": 458230
+      },
+      {
+        "width": 828,
+        "src": "/images/decoration-covers/wedding-mandap-card-portrait-828-eb7c3fca04ee.webp",
+        "bytes": 537000
+      },
+      {
+        "width": 1049,
+        "src": "/images/decoration-covers/wedding-mandap-card-portrait-1049-f10b1e32116c.webp",
+        "bytes": 785730
+      }
+    ]
+  },
+  "/images/engagement-card-portrait.png": {
+    "width": 1122,
+    "height": 1402,
+    "sourceSha256": "a190ce5f803ce6da839213861608f4cff2de55f04bc7cf17bf745d217c881564",
+    "quality": 90,
+    "comparison750": {
+      "beforeBytes": 249600,
+      "afterBytes": 164455,
+      "beforePsnr": 38.53179338386124,
+      "afterPsnr": 43.364487637624336
+    },
+    "avif": [
+      {
+        "width": 384,
+        "src": "/images/decoration-covers/engagement-card-portrait-384-ea434229565a.avif",
+        "bytes": 54029
+      },
+      {
+        "width": 750,
+        "src": "/images/decoration-covers/engagement-card-portrait-750-5403ec2ab0d8.avif",
+        "bytes": 164455
+      },
+      {
+        "width": 828,
+        "src": "/images/decoration-covers/engagement-card-portrait-828-744567165b7a.avif",
+        "bytes": 193816
+      },
+      {
+        "width": 1122,
+        "src": "/images/decoration-covers/engagement-card-portrait-1122-e8af7eb32cc0.avif",
+        "bytes": 304253
+      }
+    ],
+    "webp": [
+      {
+        "width": 384,
+        "src": "/images/decoration-covers/engagement-card-portrait-384-a5215e1678ee.webp",
+        "bytes": 77334
+      },
+      {
+        "width": 750,
+        "src": "/images/decoration-covers/engagement-card-portrait-750-4af5a49bb66f.webp",
+        "bytes": 243364
+      },
+      {
+        "width": 828,
+        "src": "/images/decoration-covers/engagement-card-portrait-828-80dc4a27e116.webp",
+        "bytes": 287256
+      },
+      {
+        "width": 1122,
+        "src": "/images/decoration-covers/engagement-card-portrait-1122-a5401bd77a26.webp",
+        "bytes": 470538
+      }
+    ]
+  },
+  "/images/birthday-card-portrait.png": {
+    "width": 1122,
+    "height": 1402,
+    "sourceSha256": "5004f755157cf05586259bc488ddb9179ce57ae56800faae7937bf17dd61b33c",
+    "quality": 90,
+    "comparison750": {
+      "beforeBytes": 252532,
+      "afterBytes": 158691,
+      "beforePsnr": 39.93853121656158,
+      "afterPsnr": 43.72364929878464
+    },
+    "avif": [
+      {
+        "width": 384,
+        "src": "/images/decoration-covers/birthday-card-portrait-384-9a54c8a9c9bb.avif",
+        "bytes": 56176
+      },
+      {
+        "width": 750,
+        "src": "/images/decoration-covers/birthday-card-portrait-750-dec2bd55b479.avif",
+        "bytes": 158691
+      },
+      {
+        "width": 828,
+        "src": "/images/decoration-covers/birthday-card-portrait-828-d9231714558e.avif",
+        "bytes": 184942
+      },
+      {
+        "width": 1122,
+        "src": "/images/decoration-covers/birthday-card-portrait-1122-c3b216266d36.avif",
+        "bytes": 291786
+      }
+    ],
+    "webp": [
+      {
+        "width": 384,
+        "src": "/images/decoration-covers/birthday-card-portrait-384-33aa976c6142.webp",
+        "bytes": 79478
+      },
+      {
+        "width": 750,
+        "src": "/images/decoration-covers/birthday-card-portrait-750-1564eb33d266.webp",
+        "bytes": 243836
+      },
+      {
+        "width": 828,
+        "src": "/images/decoration-covers/birthday-card-portrait-828-3ea27cbd4e40.webp",
+        "bytes": 287042
+      },
+      {
+        "width": 1122,
+        "src": "/images/decoration-covers/birthday-card-portrait-1122-ecef214169cf.webp",
+        "bytes": 473270
+      }
+    ]
+  },
+  "/images/anniversary-card-portrait.png": {
+    "width": 1122,
+    "height": 1402,
+    "sourceSha256": "6bcd1a357322594f44149d3615f72fe827a10ff9341f82c2e11f7c7797c6f201",
+    "quality": 90,
+    "comparison750": {
+      "beforeBytes": 289474,
+      "afterBytes": 199967,
+      "beforePsnr": 35.9153987658953,
+      "afterPsnr": 42.02386270083576
+    },
+    "avif": [
+      {
+        "width": 384,
+        "src": "/images/decoration-covers/anniversary-card-portrait-384-67a20c42b666.avif",
+        "bytes": 64337
+      },
+      {
+        "width": 750,
+        "src": "/images/decoration-covers/anniversary-card-portrait-750-fa40004ce57a.avif",
+        "bytes": 199967
+      },
+      {
+        "width": 828,
+        "src": "/images/decoration-covers/anniversary-card-portrait-828-265b1341693a.avif",
+        "bytes": 232003
+      },
+      {
+        "width": 1122,
+        "src": "/images/decoration-covers/anniversary-card-portrait-1122-a83d7b488a13.avif",
+        "bytes": 362347
+      }
+    ],
+    "webp": [
+      {
+        "width": 384,
+        "src": "/images/decoration-covers/anniversary-card-portrait-384-123df5e4cfb7.webp",
+        "bytes": 86182
+      },
+      {
+        "width": 750,
+        "src": "/images/decoration-covers/anniversary-card-portrait-750-68a7073fa407.webp",
+        "bytes": 284070
+      },
+      {
+        "width": 828,
+        "src": "/images/decoration-covers/anniversary-card-portrait-828-5c65c0e75ba1.webp",
+        "bytes": 335806
+      },
+      {
+        "width": 1122,
+        "src": "/images/decoration-covers/anniversary-card-portrait-1122-8faac9443eac.webp",
+        "bytes": 548136
+      }
+    ]
+  },
+  "/images/corporate-card-portrait.png": {
+    "width": 1122,
+    "height": 1402,
+    "sourceSha256": "75aad2c915873c90acb5a32a9436dc14dcabfa2799fa22f6adf4c73d2b8dbb2a",
+    "quality": 90,
+    "comparison750": {
+      "beforeBytes": 261698,
+      "afterBytes": 173574,
+      "beforePsnr": 38.39798912802636,
+      "afterPsnr": 43.317549900733695
+    },
+    "avif": [
+      {
+        "width": 384,
+        "src": "/images/decoration-covers/corporate-card-portrait-384-5481a27307ef.avif",
+        "bytes": 48999
+      },
+      {
+        "width": 750,
+        "src": "/images/decoration-covers/corporate-card-portrait-750-10d1a54cca60.avif",
+        "bytes": 173574
+      },
+      {
+        "width": 828,
+        "src": "/images/decoration-covers/corporate-card-portrait-828-cbbfad379cb5.avif",
+        "bytes": 207022
+      },
+      {
+        "width": 1122,
+        "src": "/images/decoration-covers/corporate-card-portrait-1122-f84ba20bf8fc.avif",
+        "bytes": 345141
+      }
+    ],
+    "webp": [
+      {
+        "width": 384,
+        "src": "/images/decoration-covers/corporate-card-portrait-384-110edb20f03a.webp",
+        "bytes": 70712
+      },
+      {
+        "width": 750,
+        "src": "/images/decoration-covers/corporate-card-portrait-750-a166557ae6a4.webp",
+        "bytes": 255720
+      },
+      {
+        "width": 828,
+        "src": "/images/decoration-covers/corporate-card-portrait-828-3c26b7f86285.webp",
+        "bytes": 307510
+      },
+      {
+        "width": 1122,
+        "src": "/images/decoration-covers/corporate-card-portrait-1122-5aa5bd19f262.webp",
+        "bytes": 539788
+      }
+    ]
+  },
+  "/images/home-decoration-card-portrait.png": {
+    "width": 1122,
+    "height": 1402,
+    "sourceSha256": "e96b6687842627141a1ee51a5dba291c2385e84f2d1fedb152a1146416846033",
+    "quality": 90,
+    "comparison750": {
+      "beforeBytes": 450514,
+      "afterBytes": 336947,
+      "beforePsnr": 33.40820038724823,
+      "afterPsnr": 40.35453966112887
+    },
+    "avif": [
+      {
+        "width": 384,
+        "src": "/images/decoration-covers/home-decoration-card-portrait-384-8ae8de56d7bf.avif",
+        "bytes": 94551
+      },
+      {
+        "width": 750,
+        "src": "/images/decoration-covers/home-decoration-card-portrait-750-f3a9c96c2f0f.avif",
+        "bytes": 336947
+      },
+      {
+        "width": 828,
+        "src": "/images/decoration-covers/home-decoration-card-portrait-828-487d3a1174d7.avif",
+        "bytes": 400713
+      },
+      {
+        "width": 1122,
+        "src": "/images/decoration-covers/home-decoration-card-portrait-1122-75df3df1852c.avif",
+        "bytes": 659871
+      }
+    ],
+    "webp": [
+      {
+        "width": 384,
+        "src": "/images/decoration-covers/home-decoration-card-portrait-384-123a3f1b4bf7.webp",
+        "bytes": 114440
+      },
+      {
+        "width": 750,
+        "src": "/images/decoration-covers/home-decoration-card-portrait-750-cbd4b8b1b08e.webp",
+        "bytes": 447132
+      },
+      {
+        "width": 828,
+        "src": "/images/decoration-covers/home-decoration-card-portrait-828-f4f7141c8d31.webp",
+        "bytes": 538950
+      },
+      {
+        "width": 1122,
+        "src": "/images/decoration-covers/home-decoration-card-portrait-1122-d15f6174794f.webp",
+        "bytes": 965076
+      }
+    ]
+  },
+  "/images/artificial-flowers-card-portrait.png": {
+    "width": 1122,
+    "height": 1402,
+    "sourceSha256": "b4018156bf174dd634518b56ec6cb55b5e4283de8f289ad44cd7e93e3dfd3e4c",
+    "quality": 90,
+    "comparison750": {
+      "beforeBytes": 329816,
+      "afterBytes": 223024,
+      "beforePsnr": 36.676996355877726,
+      "afterPsnr": 42.122346189160105
+    },
+    "avif": [
+      {
+        "width": 384,
+        "src": "/images/decoration-covers/artificial-flowers-card-portrait-384-fbd478e335bb.avif",
+        "bytes": 72480
+      },
+      {
+        "width": 750,
+        "src": "/images/decoration-covers/artificial-flowers-card-portrait-750-093e33695d3b.avif",
+        "bytes": 223024
+      },
+      {
+        "width": 828,
+        "src": "/images/decoration-covers/artificial-flowers-card-portrait-828-e6eb82602c96.avif",
+        "bytes": 261574
+      },
+      {
+        "width": 1122,
+        "src": "/images/decoration-covers/artificial-flowers-card-portrait-1122-d7a01a03c301.avif",
+        "bytes": 418208
+      }
+    ],
+    "webp": [
+      {
+        "width": 384,
+        "src": "/images/decoration-covers/artificial-flowers-card-portrait-384-59809d3d92c9.webp",
+        "bytes": 97538
+      },
+      {
+        "width": 750,
+        "src": "/images/decoration-covers/artificial-flowers-card-portrait-750-e728ce2554f5.webp",
+        "bytes": 322360
+      },
+      {
+        "width": 828,
+        "src": "/images/decoration-covers/artificial-flowers-card-portrait-828-fb120ef40e4f.webp",
+        "bytes": 382726
+      },
+      {
+        "width": 1122,
+        "src": "/images/decoration-covers/artificial-flowers-card-portrait-1122-afa6eec99151.webp",
+        "bytes": 639048
+      }
+    ]
+  },
+  "/images/balloon-decoration-card-portrait.png": {
+    "width": 1122,
+    "height": 1402,
+    "sourceSha256": "b1730c32a54f07e9e5c2af81ac6bec2b6c8aa7678bc049b8ff880a036ab2be5f",
+    "quality": 90,
+    "comparison750": {
+      "beforeBytes": 210566,
+      "afterBytes": 133032,
+      "beforePsnr": 41.38709644967101,
+      "afterPsnr": 44.9250873539477
+    },
+    "avif": [
+      {
+        "width": 384,
+        "src": "/images/decoration-covers/balloon-decoration-card-portrait-384-5030fa61597a.avif",
+        "bytes": 41570
+      },
+      {
+        "width": 750,
+        "src": "/images/decoration-covers/balloon-decoration-card-portrait-750-722242ad0b80.avif",
+        "bytes": 133032
+      },
+      {
+        "width": 828,
+        "src": "/images/decoration-covers/balloon-decoration-card-portrait-828-cb24531e37c7.avif",
+        "bytes": 156928
+      },
+      {
+        "width": 1122,
+        "src": "/images/decoration-covers/balloon-decoration-card-portrait-1122-bc46bf213182.avif",
+        "bytes": 251949
+      }
+    ],
+    "webp": [
+      {
+        "width": 384,
+        "src": "/images/decoration-covers/balloon-decoration-card-portrait-384-2ce24868482d.webp",
+        "bytes": 61636
+      },
+      {
+        "width": 750,
+        "src": "/images/decoration-covers/balloon-decoration-card-portrait-750-cbf4cbc7f52a.webp",
+        "bytes": 203682
+      },
+      {
+        "width": 828,
+        "src": "/images/decoration-covers/balloon-decoration-card-portrait-828-8793f7f0066c.webp",
+        "bytes": 241070
+      },
+      {
+        "width": 1122,
+        "src": "/images/decoration-covers/balloon-decoration-card-portrait-1122-f4033b12a7e1.webp",
+        "bytes": 403562
+      }
+    ]
+  },
+  "/images/custom-events-card-portrait.png": {
+    "width": 1122,
+    "height": 1402,
+    "sourceSha256": "e591f189447b1168aced5324a38e63a23dbc1ea325a11a6e5f2d91cf69330f97",
+    "quality": 90,
+    "comparison750": {
+      "beforeBytes": 456904,
+      "afterBytes": 325427,
+      "beforePsnr": 37.154056990447984,
+      "afterPsnr": 40.96779729751296
+    },
+    "avif": [
+      {
+        "width": 384,
+        "src": "/images/decoration-covers/custom-events-card-portrait-384-77efdaa384d7.avif",
+        "bytes": 96803
+      },
+      {
+        "width": 750,
+        "src": "/images/decoration-covers/custom-events-card-portrait-750-668e7aa48873.avif",
+        "bytes": 325427
+      },
+      {
+        "width": 828,
+        "src": "/images/decoration-covers/custom-events-card-portrait-828-e2fc28bf55ed.avif",
+        "bytes": 384619
+      },
+      {
+        "width": 1122,
+        "src": "/images/decoration-covers/custom-events-card-portrait-1122-77ac718aacac.avif",
+        "bytes": 629458
+      }
+    ],
+    "webp": [
+      {
+        "width": 384,
+        "src": "/images/decoration-covers/custom-events-card-portrait-384-7b94e5c3f1f6.webp",
+        "bytes": 128586
+      },
+      {
+        "width": 750,
+        "src": "/images/decoration-covers/custom-events-card-portrait-750-2300ff363f9d.webp",
+        "bytes": 453920
+      },
+      {
+        "width": 828,
+        "src": "/images/decoration-covers/custom-events-card-portrait-828-5ff4a0b1628b.webp",
+        "bytes": 542524
+      },
+      {
+        "width": 1122,
+        "src": "/images/decoration-covers/custom-events-card-portrait-1122-ba26cb348802.webp",
+        "bytes": 922636
+      }
+    ]
+  }
+}

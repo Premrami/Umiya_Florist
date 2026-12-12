@@ -203,3 +203,94 @@ it('does not claim a main-image update succeeded when CMS storage fails', async 
   expect(m.insert).not.toHaveBeenCalled();
   expect(m.invalidate).not.toHaveBeenCalled();
 });
+
+it('reuses one uploaded URL for multiple categories and saves per-photo metadata in the existing CMS', async () => {
+  const image_url = '/images/hero.jpg';
+  const response = await POST(
+    request({
+      ...payload,
+      photos: [image_url],
+      additional_occasions: ['Birthdays', 'Birthdays'],
+      photo_details: [
+        { image_url, alt_text: 'An approved floral backdrop', caption: 'A pink floral backdrop.' },
+      ],
+    }),
+  );
+  expect(response.status).toBe(200);
+  expect(m.insert).toHaveBeenCalledOnce();
+  expect(m.insert.mock.calls[0][0].map((row: any) => row.image_url)).toEqual([
+    image_url,
+    image_url,
+  ]);
+  expect(m.insert.mock.calls[0][0].map((row: any) => row.name)).toEqual(['wedding', 'Birthdays']);
+  const metadata = m.upsert.mock.calls.flatMap(([records]) =>
+    Array.isArray(records) ? records : [],
+  );
+  expect(metadata).toHaveLength(1);
+  expect(metadata[0].published).toEqual({
+    image_url,
+    alt_text: 'An approved floral backdrop',
+    caption: 'A pink floral backdrop.',
+  });
+});
+it('keeps draft alt text and captions out of published metadata', async () => {
+  const image_url = '/images/hero.jpg';
+  expect(
+    (
+      await POST(
+        request({
+          ...payload,
+          status: 'draft',
+          photos: [image_url],
+          photo_details: [
+            { image_url, alt_text: 'Private draft alt', caption: 'Private draft caption' },
+          ],
+        }),
+      )
+    ).status,
+  ).toBe(200);
+  const metadata = m.upsert.mock.calls.flatMap(([records]) =>
+    Array.isArray(records) ? records : [],
+  );
+  expect(metadata[0]).not.toHaveProperty('published');
+  expect(metadata[0]).not.toHaveProperty('published_at');
+});
+it('rejects metadata for unselected photos and unknown additional categories before any writes', async () => {
+  for (const extra of [
+    {
+      photo_details: [
+        { image_url: '/images/unselected.jpg', alt_text: 'Wrong photo', caption: 'Wrong' },
+      ],
+    },
+    { additional_occasions: ['Unknown'] },
+  ]) {
+    expect((await POST(request({ ...payload, ...extra }))).status).toBe(400);
+  }
+  expect(m.insert).not.toHaveBeenCalled();
+  expect(m.upsert).not.toHaveBeenCalled();
+});
+it('reports a metadata-storage failure without claiming success or duplicating existing category records', async () => {
+  let calls = 0;
+  m.order.mockImplementation(() =>
+    ++calls % 2
+      ? { order: m.order }
+      : Promise.resolve({
+          data: [{ name: 'Weddings', image_url: '/images/hero.jpg', status: 'published' }],
+          error: null,
+        }),
+  );
+  m.upsert.mockResolvedValueOnce({ error: new Error('Metadata storage unavailable') });
+  const response = await POST(
+    request({
+      ...payload,
+      photos: ['/images/hero.jpg'],
+      photo_details: [
+        { image_url: '/images/hero.jpg', alt_text: 'Approved alt', caption: 'Approved caption' },
+      ],
+    }),
+  );
+  expect(response.status).toBe(503);
+  expect(m.insert).not.toHaveBeenCalled();
+  expect((await response.json()).error).toContain('retry');
+  expect(m.invalidate).not.toHaveBeenCalled();
+});

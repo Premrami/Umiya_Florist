@@ -10,10 +10,10 @@ import { BUSINESS_PHONE_LINK } from '@/lib/whatsapp';
 import { DetailJourney } from './detail-journey';
 import { InquirySuccess } from './inquiry-success';
 import { OccasionGallery } from './occasion-gallery';
+import { occasionPhotoDetails } from '@/lib/gallery-photo-details';
 import {
   occasions,
   findOccasionService,
-  occasionPhotos,
   occasionCoverKey,
   decorationServiceDescriptions,
 } from '@/lib/occasions';
@@ -294,17 +294,9 @@ export function Website({ content: c }: { content: PublicContent }) {
         }),
     );
   }, [c.sections, c.services]);
-  const albumPhotos = occasionAlbum ? occasionPhotos(c.services, occasionAlbum) : [];
-  const albumDescriptions = albumPhotos.map(
-    (url) =>
-      findOccasionService(
-        c.services.filter(
-          (entry) =>
-            entry.image_url === url && (entry.status === undefined || entry.status === 'published'),
-        ),
-        occasionAlbum || '',
-      )?.description?.trim() || '',
-  );
+  const albumEntries = occasionAlbum
+    ? occasionPhotoDetails(c.services, c.sections, occasionAlbum)
+    : [];
   const decorationCards = occasions
     .filter((occasion) => occasion !== 'Religious Ceremonies')
     .map((occasion) => (
@@ -733,8 +725,9 @@ export function Website({ content: c }: { content: PublicContent }) {
         >
           <OccasionGallery
             occasion={occasionAlbum}
-            photos={albumPhotos}
-            descriptions={albumDescriptions}
+            photos={albumEntries.map((photo) => photo.image_url)}
+            descriptions={albumEntries.map((photo) => photo.caption)}
+            altTexts={albumEntries.map((photo) => photo.alt_text)}
           />
         </Modal>
       )}

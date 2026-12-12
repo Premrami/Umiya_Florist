@@ -1,0 +1,214 @@
+// @vitest-environment jsdom
+import { afterEach, beforeAll, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+vi.mock('next/image', () => ({
+  default: ({ src, alt, onLoad, onError, style }: any) => (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={src} alt={alt} onLoad={onLoad} onError={onError} style={style} />
+  ),
+}));
+import { OccasionGallery } from '../src/components/occasion-gallery';
+import { GalleryPhoto } from '../src/components/gallery-photo';
+import { occasionPhotoDetails, retryGallerySource } from '../src/lib/gallery-photo-details';
+import { StudioOccasionGallery } from '../src/components/studio-occasion-gallery';
+beforeAll(() => {
+  class Pointer extends MouseEvent {
+    pointerId: number;
+    pointerType: string;
+    constructor(type: string, init: PointerEventInit) {
+      super(type, init);
+      this.pointerId = init.pointerId ?? 1;
+      this.pointerType = init.pointerType ?? 'touch';
+    }
+  }
+  Object.defineProperty(window, 'PointerEvent', { value: Pointer, configurable: true });
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+const enter = () => {
+  render(
+    <OccasionGallery
+      occasion="Balloon Decorations"
+      photos={[
+        'https://example.supabase.co/storage/v1/object/public/promotional/a.jpg',
+        'https://example.supabase.co/storage/v1/object/public/promotional/b.jpg',
+      ]}
+      altTexts={['Green and gold birthday balloons', 'Pink birthday balloons']}
+      descriptions={['Jungle-themed first birthday.', 'Pink birthday backdrop.']}
+    />,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Open balloon decorations photo 1' }));
+  return screen.getByLabelText('Photograph viewer');
+};
+it('keeps thumbnail grids and empty galleries free of enquiry actions and dividers', () => {
+  const view = render(<OccasionGallery occasion="Custom Events" photos={[]} />);
+  expect(screen.queryByRole('link', { name: /Enquire/ })).toBeNull();
+  expect(screen.queryByRole('group', { name: 'Gallery actions' })).toBeNull();
+  view.unmount();
+  render(<OccasionGallery occasion="Weddings" photos={['/images/a.jpg']} />);
+  expect(screen.queryByRole('group', { name: 'Gallery actions' })).toBeNull();
+});
+it('announces loading, offers a retry after failure and clears the error after successful decoding', () => {
+  render(<GalleryPhoto src="/images/a.jpg" alt="Birthday balloons" />);
+  const image = screen.getByAltText('Birthday balloons');
+  expect(screen.getByRole('progressbar', { name: 'Loading photograph' })).toBeTruthy();
+  fireEvent.error(image);
+  expect(screen.getByRole('alert').textContent).toContain('could not be loaded');
+  fireEvent.click(screen.getByRole('button', { name: 'Retry Photograph' }));
+  expect(screen.getByAltText('Birthday balloons').getAttribute('src')).toContain('gallery_retry=');
+  fireEvent.load(screen.getByAltText('Birthday balloons'));
+  expect(screen.queryByRole('alert')).toBeNull();
+  expect(screen.queryByRole('progressbar')).toBeNull();
+});
+it('retries thumbnail failures using the existing thumbnail button rather than nested controls', () => {
+  const open = vi.fn();
+  render(
+    <GalleryPhoto
+      src="/images/a.jpg"
+      alt="Birthday balloons"
+      thumbnail
+      label="Open birthday photo 1"
+      onOpen={open}
+    />,
+  );
+  fireEvent.error(screen.getByAltText('Birthday balloons'));
+  fireEvent.click(screen.getByRole('button', { name: /Retry/ }));
+  expect(open).not.toHaveBeenCalled();
+  fireEvent.load(screen.getByAltText('Birthday balloons'));
+  fireEvent.click(screen.getByRole('button', { name: 'Open birthday photo 1' }));
+  expect(open).toHaveBeenCalledOnce();
+});
+it('uses descriptive photo metadata, preserves overrides and never includes drafts', () => {
+  const image_url =
+    'https://example.supabase.co/storage/v1/object/public/promotional/a755e15a-94d8-43f7-a9f2-f454df9e59a1.jpg';
+  const services = [
+    {
+      name: 'Balloon Decorations',
+      image_url,
+      status: 'published',
+      description: 'Old generic copy',
+    },
+    { name: 'Balloon Decorations', image_url: '/images/private.jpg', status: 'draft' },
+  ];
+  const photo = occasionPhotoDetails(services, {}, 'Balloon Decorations')[0];
+  expect(photo.alt_text).toContain('Jungle-themed first birthday');
+  expect(photo.caption).not.toContain('Old generic');
+  const saved = occasionPhotoDetails(
+    services,
+    {
+      gallery_photo_test: {
+        image_url,
+        alt_text: 'Owner-approved alt',
+        caption: 'Owner-approved caption',
+      },
+    },
+    'Balloon Decorations',
+  );
+  expect(saved).toEqual([
+    { image_url, alt_text: 'Owner-approved alt', caption: 'Owner-approved caption' },
+  ]);
+  expect(retryGallerySource(image_url + '?v=1', 2)).toContain('?v=1&gallery_retry=2');
+});
+it('supports horizontal swipe, rejects vertical drags, and does not navigate while zoomed', () => {
+  const viewer = enter();
+  fireEvent.pointerDown(viewer, { pointerId: 1, pointerType: 'touch', clientX: 250, clientY: 100 });
+  fireEvent.pointerUp(viewer, { pointerId: 1, pointerType: 'touch', clientX: 100, clientY: 110 });
+  expect(screen.getByRole('status').textContent).toContain('2 of 2');
+  expect(
+    decodeURIComponent(screen.getByRole('link', { name: /Enquire about/ }).getAttribute('href')!),
+  ).toContain('Reference: https://example.supabase.co/storage/v1/object/public/promotional/b.jpg');
+  fireEvent.pointerDown(viewer, { pointerId: 2, pointerType: 'touch', clientX: 200, clientY: 100 });
+  fireEvent.pointerUp(viewer, { pointerId: 2, pointerType: 'touch', clientX: 200, clientY: 250 });
+  expect(screen.getByRole('status').textContent).toContain('2 of 2');
+  fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
+  fireEvent.pointerDown(viewer, { pointerId: 3, pointerType: 'touch', clientX: 250, clientY: 100 });
+  fireEvent.pointerUp(viewer, { pointerId: 3, pointerType: 'touch', clientX: 50, clientY: 100 });
+  expect(screen.getByRole('status').textContent).toContain('2 of 2');
+});
+it('supports pinch zoom without accidentally changing the photo and resets zoom for the next image', () => {
+  const viewer = enter();
+  fireEvent.pointerDown(viewer, { pointerId: 1, pointerType: 'touch', clientX: 100, clientY: 100 });
+  fireEvent.pointerDown(viewer, { pointerId: 2, pointerType: 'touch', clientX: 200, clientY: 100 });
+  fireEvent.pointerMove(viewer, { pointerId: 2, pointerType: 'touch', clientX: 300, clientY: 100 });
+  expect(screen.getByLabelText('Zoom level').textContent).toBe('200%');
+  fireEvent.pointerUp(viewer, { pointerId: 2, pointerType: 'touch', clientX: 300, clientY: 100 });
+  fireEvent.pointerUp(viewer, { pointerId: 1, pointerType: 'touch', clientX: 100, clientY: 100 });
+  expect(screen.getByRole('status').textContent).toContain('1 of 2');
+  fireEvent.click(screen.getByRole('button', { name: 'Next occasion photo' }));
+  expect(screen.getByLabelText('Zoom level').textContent).toBe('100%');
+});
+it('supports touch double-tap and keeps navigation-button focus during photo changes', () => {
+  const viewer = enter();
+  for (let i = 0; i < 2; i++) {
+    fireEvent.pointerDown(viewer, {
+      pointerId: 1,
+      pointerType: 'touch',
+      clientX: 150,
+      clientY: 100,
+    });
+    fireEvent.pointerUp(viewer, { pointerId: 1, pointerType: 'touch', clientX: 150, clientY: 100 });
+  }
+  expect(screen.getByLabelText('Zoom level').textContent).toBe('200%');
+  fireEvent.doubleClick(viewer);
+  expect(screen.getByLabelText('Zoom level').textContent).toBe('200%');
+  const next = screen.getByRole('button', { name: 'Next occasion photo' });
+  next.focus();
+  fireEvent.click(next);
+  expect(document.activeElement).toBe(next);
+  fireEvent.click(screen.getByRole('button', { name: 'Back to Gallery' }));
+  expect(document.activeElement?.getAttribute('aria-label')).toBe(
+    'Open balloon decorations photo 2',
+  );
+});
+it('lets an admin edit a reused photograph and select another category without uploading it', async () => {
+  const image_url = '/images/existing.jpg',
+    save = vi.fn<(data: Record<string, unknown>) => Promise<void>>().mockResolvedValue(undefined);
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            data: [],
+            photos: [
+              {
+                image_url,
+                alt_text: 'Existing alt',
+                caption: 'Existing caption',
+                occasions: ['Balloon Decorations'],
+              },
+            ],
+          }),
+        ),
+    ),
+  );
+  render(<StudioOccasionGallery onSave={save} onDone={() => {}} />);
+  const picker = await screen.findByLabelText('Existing gallery photograph');
+  fireEvent.change(picker, { target: { value: image_url } });
+  await screen.findByLabelText('Photo 1 alt text');
+  fireEvent.change(screen.getByLabelText('Photo 1 alt text'), {
+    target: { value: 'Green balloon birthday backdrop' },
+  });
+  fireEvent.change(screen.getByLabelText('Photo 1 caption'), {
+    target: { value: 'A green balloon backdrop.' },
+  });
+  fireEvent.click(screen.getByLabelText('Birthdays'));
+  fireEvent.click(screen.getByRole('button', { name: 'Save gallery photos' }));
+  await waitFor(() => expect(save).toHaveBeenCalledOnce());
+  expect(save.mock.calls[0][0]).toMatchObject({
+    photos: [image_url],
+    additional_occasions: ['Birthdays'],
+    photo_details: [
+      {
+        image_url,
+        alt_text: 'Green balloon birthday backdrop',
+        caption: 'A green balloon backdrop.',
+      },
+    ],
+  });
+  expect(
+    vi.mocked(fetch).mock.calls.every(([, init]) => !init?.method || init.method === 'GET'),
+  ).toBe(true);
+});

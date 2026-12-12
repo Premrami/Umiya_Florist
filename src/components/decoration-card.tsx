@@ -1,6 +1,6 @@
 'use client';
 
-import Image from 'next/image';
+import { DecorationCoverImage } from './decoration-cover-image';
 import { useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { occasionCoverKey, occasionGalleryHref, occasionGalleryLabel } from '@/lib/occasions';
@@ -35,28 +35,9 @@ export function DecorationCard({
       aria-hidden={inactive || undefined}
     >
       {image && !imageFailed ? (
-        <Image
-          className="decoration-card-image"
-          fill
+        <DecorationCoverImage
           src={image}
           alt={`${occasion} floral decoration`}
-          sizes="(max-width: 700px) 88vw, (max-width: 1050px) 43vw, 28vw"
-          loading="lazy"
-          quality={
-            [
-              'Weddings',
-              'Engagements',
-              'Birthdays',
-              'Anniversaries',
-              'Corporate Events',
-              'Home Decorations',
-              'Artificial Flowers',
-              'Balloon Decorations',
-              'Custom Events',
-            ].includes(occasion)
-              ? 100
-              : undefined
-          }
           onError={() => setImageFailed(true)}
         />
       ) : (

@@ -79,6 +79,10 @@ const config: NextConfig = {
           { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
         ],
       },
+      {
+        source: '/images/decoration-covers/:path*',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+      },
       ...['/admin/:path*', '/login/:path*', '/auth/:path*', '/api/:path*'].map((source) => ({
         source,
         headers: [

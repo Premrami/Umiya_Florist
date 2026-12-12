@@ -126,6 +126,14 @@ it('blocks empty album saves, then saves an occasion batch with the selected pub
     description: '',
     status: 'published',
     photos: ['/images/hero.jpg'],
+    additional_occasions: [],
+    photo_details: [
+      {
+        image_url: '/images/hero.jpg',
+        alt_text: 'Balloon Decorations decoration photograph',
+        caption: '',
+      },
+    ],
   });
 });
 

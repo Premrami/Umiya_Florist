@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { approvedImageUrl } from '@/lib/studio-media';
 import { StudioImageField } from './studio-image-field';
 import { occasions } from '@/lib/occasions';
+import { galleryPhotoCopy, type GalleryPhotoDetails } from '@/lib/gallery-photo-details';
 export function StudioOccasionGallery({
   onSave,
   onDone,
@@ -14,11 +15,19 @@ export function StudioOccasionGallery({
     description: string;
     status: string;
     photos: string[];
+    additional_occasions?: string[];
+    photo_details?: GalleryPhotoDetails[];
   }) => Promise<void>;
   onDone: () => void;
 }) {
   const [occasion, setOccasion] = useState<string>('Weddings');
   const [placement, setPlacement] = useState('gallery');
+  const [selectedPhotos, setSelectedPhotos] = useState<string[]>([]);
+  const [existingPhoto, setExistingPhoto] = useState('');
+  const [existingPhotos, setExistingPhotos] = useState<
+    (GalleryPhotoDetails & { occasions: string[] })[]
+  >([]);
+  const [details, setDetails] = useState<Record<string, { alt_text: string; caption: string }>>({});
   const [overview, setOverview] = useState<
     { occasion: string; cover_url: string; draft_cover_url: string; gallery_count: number }[]
   >([]);
@@ -30,7 +39,19 @@ export function StudioOccasionGallery({
         const result = await response.json();
         if (!response.ok || !Array.isArray(result.data))
           throw new Error('Current occasion photos could not be loaded.');
-        if (!controller.signal.aborted) setOverview(result.data);
+        if (!controller.signal.aborted) {
+          setOverview(result.data);
+          const saved = Array.isArray(result.photos) ? result.photos : [];
+          setExistingPhotos(saved);
+          setDetails(
+            Object.fromEntries(
+              saved.map((photo: GalleryPhotoDetails) => [
+                photo.image_url,
+                { alt_text: photo.alt_text, caption: photo.caption },
+              ]),
+            ),
+          );
+        }
       })
       .catch(() => {
         if (!controller.signal.aborted)
@@ -71,6 +92,16 @@ export function StudioOccasionGallery({
         description: String(data.get('description')),
         status: String(data.get('status')),
         photos,
+        ...(placement === 'gallery'
+          ? {
+              additional_occasions: data.getAll('additional_occasions').map(String),
+              photo_details: photos.map((image_url, index) => ({
+                image_url,
+                alt_text: String(data.get(`photo_alt_${index}`) || ''),
+                caption: String(data.get(`photo_caption_${index}`) || ''),
+              })),
+            }
+          : {}),
       });
       onDone();
     } catch (reason) {
@@ -111,7 +142,10 @@ export function StudioOccasionGallery({
             aria-label="Photo use"
             name="placement"
             value={placement}
-            onChange={(event) => setPlacement(event.target.value)}
+            onChange={(event) => {
+              setPlacement(event.target.value);
+              setExistingPhoto('');
+            }}
           >
             <option value="gallery">Gallery photos only</option>
             <option value="cover">Main section image only</option>
@@ -142,7 +176,7 @@ export function StudioOccasionGallery({
         <p>
           {placement === 'cover'
             ? 'One photo will appear at the front of this occasion’s section. It will not be added to the gallery.'
-            : 'Selected photos will appear only in this occasion’s gallery. The main section image will stay the same.'}
+            : 'Selected photos will appear in this gallery and any additional categories you choose. Main section images stay the same.'}
         </p>
         {current && (
           <>
@@ -178,16 +212,100 @@ export function StudioOccasionGallery({
         )}
         {overviewError && <p>{overviewError}</p>}
       </div>
+      {placement === 'gallery' && existingPhotos.length > 0 && (
+        <label>
+          Edit or reuse an existing gallery photograph
+          <select
+            aria-label="Existing gallery photograph"
+            value={existingPhoto}
+            disabled={saving || uploading}
+            onChange={(event) => setExistingPhoto(event.target.value)}
+          >
+            <option value="">Choose photographs below</option>
+            {existingPhotos.map((photo, index) => (
+              <option key={photo.image_url} value={photo.image_url}>
+                {index + 1}. {photo.alt_text || photo.caption || photo.occasions.join(', ')}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <fieldset className="studio-gallery-picker" disabled={saving}>
         <StudioImageField
-          key={placement}
+          key={`${placement}:${existingPhoto}`}
           name="photos"
           label={placement === 'cover' ? 'Main section image' : 'Gallery photos'}
-          initialValue=""
+          initialValue={
+            placement === 'gallery' && existingPhoto ? JSON.stringify([existingPhoto]) : ''
+          }
           multiple={placement === 'gallery'}
+          onSelectionChange={setSelectedPhotos}
           onBusyChange={setUploading}
         />
       </fieldset>
+      {placement === 'gallery' && (
+        <>
+          {selectedPhotos.map((url, index) => {
+            const copy = details[url] || galleryPhotoCopy(url, '', occasion);
+            return (
+              <fieldset
+                className="studio-gallery-photo-details"
+                key={url}
+                disabled={saving || uploading}
+              >
+                <legend>Photograph {index + 1}</legend>
+                <label>
+                  Image alt text
+                  <input
+                    name={`photo_alt_${index}`}
+                    aria-label={`Photo ${index + 1} alt text`}
+                    required
+                    maxLength={500}
+                    value={copy.alt_text}
+                    onChange={(event) =>
+                      setDetails((previous) => ({
+                        ...previous,
+                        [url]: { ...copy, alt_text: event.target.value },
+                      }))
+                    }
+                  />
+                </label>
+                <label>
+                  Caption
+                  <textarea
+                    name={`photo_caption_${index}`}
+                    aria-label={`Photo ${index + 1} caption`}
+                    maxLength={1000}
+                    rows={2}
+                    value={copy.caption}
+                    onChange={(event) =>
+                      setDetails((previous) => ({
+                        ...previous,
+                        [url]: { ...copy, caption: event.target.value },
+                      }))
+                    }
+                  />
+                </label>
+              </fieldset>
+            );
+          })}
+          <fieldset className="studio-gallery-extra-categories" disabled={saving || uploading}>
+            <legend>Also show these photographs in</legend>
+            {occasions
+              .filter((name) => name !== occasion && name !== 'Religious Ceremonies')
+              .map((name) => (
+                <label key={name}>
+                  <input type="checkbox" name="additional_occasions" value={name} /> {name}
+                </label>
+              ))}
+          </fieldset>
+          <p className="studio-gallery-guide">
+            The same uploaded file is reused across selected categories. Alt text and captions
+            follow this photograph across its galleries. Save as Draft to review, or choose
+            Published to show the details on your website.
+          </p>
+        </>
+      )}
       <p className="studio-gallery-guide">
         {placement === 'cover'
           ? 'Choose one photo. Save as a draft to review it later, or publish to update the main section image.'

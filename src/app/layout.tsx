@@ -10,6 +10,7 @@ import './brand-theme.css';
 import './luxury-theme.css';
 import './studio-theme.css';
 import './public-responsive.css';
+import './gallery.css';
 const displayFont = localFont({
   src: [
     {

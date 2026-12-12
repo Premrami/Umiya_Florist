@@ -16,16 +16,33 @@ export function StudioImageField({
   required,
   onBusyChange,
   multiple = false,
+  onSelectionChange,
 }: {
   name: string;
   label: string;
   initialValue: string;
   required?: boolean;
   multiple?: boolean;
+  onSelectionChange?: (urls: string[]) => void;
   onBusyChange: (busy: boolean) => void;
 }) {
   const [value, setValue] = useState(initialValue);
-  const [selected, setSelected] = useState<string[]>([]);
+  const [selected, setSelected] = useState<string[]>(() => {
+    if (!multiple) return [];
+    try {
+      const initial: unknown = JSON.parse(initialValue || '[]');
+      return Array.isArray(initial)
+        ? initial
+            .filter((url): url is string => typeof url === 'string' && approvedImageUrl(url))
+            .slice(0, 20)
+        : [];
+    } catch {
+      return [];
+    }
+  });
+  useEffect(() => {
+    onSelectionChange?.(multiple ? selected : value ? [value] : []);
+  }, [selected, value, multiple, onSelectionChange]);
   const [description, setDescription] = useState('');
   const [uploading, setUploading] = useState(false);
   const [libraryOpen, setLibraryOpen] = useState(false);

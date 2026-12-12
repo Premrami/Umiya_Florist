@@ -1,95 +1,320 @@
 'use client';
-import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
+import { GalleryPhotoEnquiry } from './gallery-photo-enquiry';
+import { GalleryPhoto } from './gallery-photo';
+import { clampZoom, swipeDirection } from '@/lib/gallery-photo-details';
+
+type Point = { x: number; y: number };
+const origin = { x: 0, y: 0 };
 export function OccasionGallery({
   occasion,
   photos,
   descriptions = [],
+  altTexts = [],
 }: {
   occasion: string;
   photos: string[];
   descriptions?: string[];
+  altTexts?: string[];
 }) {
   const [selected, setSelected] = useState<number | null>(null);
+  const [view, setView] = useState({ scale: 1, pan: origin });
+  const current = useRef(view);
   const backButton = useRef<HTMLButtonElement>(null);
   const grid = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
   const lastSelected = useRef<number | null>(null);
+  const viewerOpen = useRef(false);
+  const lastTap = useRef({ time: 0, x: 0, y: 0 });
+  const lastPointerType = useRef('');
+  const pointers = useRef(new Map<number, Point>());
+  const gesture = useRef({
+    start: origin,
+    pan: origin,
+    scale: 1,
+    distance: 0,
+    center: origin,
+    pinched: false,
+  });
+  const applyView = (scale: number, pan: Point = origin) => {
+    scale = clampZoom(scale);
+    const el = stage.current,
+      img = el?.querySelector('img');
+    const bounds = el?.getBoundingClientRect();
+    let x = 0,
+      y = 0;
+    if (bounds && img?.naturalWidth && img.naturalHeight && scale > 1) {
+      const fitted = Math.min(bounds.width / img.naturalWidth, bounds.height / img.naturalHeight);
+      x = Math.max(0, (img.naturalWidth * fitted * scale - bounds.width) / 2);
+      y = Math.max(0, (img.naturalHeight * fitted * scale - bounds.height) / 2);
+    }
+    current.current = {
+      scale,
+      pan: { x: Math.min(x, Math.max(-x, pan.x)), y: Math.min(y, Math.max(-y, pan.y)) },
+    };
+    setView(current.current);
+  };
+  const select = (index: number | null) => {
+    applyView(1);
+    pointers.current.clear();
+    lastTap.current = { time: 0, x: 0, y: 0 };
+    setSelected(index);
+  };
+  const move = (direction: number) => {
+    if (selected !== null && photos.length > 1)
+      select((selected + direction + photos.length) % photos.length);
+  };
   useEffect(() => {
     if (selected !== null) {
       lastSelected.current = selected;
-      backButton.current?.focus();
-    } else if (lastSelected.current !== null)
-      grid.current?.querySelectorAll('button')[lastSelected.current]?.focus();
+      if (!viewerOpen.current) backButton.current?.focus({ preventScroll: true });
+      viewerOpen.current = true;
+    } else if (lastSelected.current !== null) {
+      grid.current
+        ?.querySelectorAll('button')
+        [lastSelected.current]?.focus({ preventScroll: true });
+      viewerOpen.current = false;
+    }
   }, [selected]);
-  const move = (direction: number) =>
-    setSelected((current) =>
-      current === null ? null : (current + direction + photos.length) % photos.length,
-    );
+  useEffect(() => {
+    const element = stage.current;
+    if (!element) return;
+    const wheel = (event: WheelEvent) => {
+      if (!event.ctrlKey) return;
+      event.preventDefault();
+      const previous = current.current;
+      const scale = clampZoom(previous.scale * Math.exp(-event.deltaY * 0.01));
+      const rect = element.getBoundingClientRect();
+      const ratio = scale / previous.scale;
+      applyView(scale, {
+        x: previous.pan.x * ratio + (event.clientX - rect.left - rect.width / 2) * (1 - ratio),
+        y: previous.pan.y * ratio + (event.clientY - rect.top - rect.height / 2) * (1 - ratio),
+      });
+    };
+    element.addEventListener('wheel', wheel, { passive: false });
+    return () => element.removeEventListener('wheel', wheel);
+    // The handler reads the current gesture state through refs; attach to each selected stage.
+  }, [selected]);
+  const measurePinch = () => {
+    const [a, b] = [...pointers.current.values()];
+    return {
+      distance: Math.hypot(a.x - b.x, a.y - b.y),
+      center: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
+    };
+  };
   return (
     <div
-      className="occasion-gallery-content"
+      className="occasion-gallery-content gallery-enhanced"
       onKeyDown={(event) => {
-        if (selected === null) return;
-        if (event.key === 'ArrowRight') {
+        if (selected === null || event.ctrlKey || event.metaKey || event.altKey) return;
+        if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
           event.preventDefault();
-          move(1);
+          if (current.current.scale === 1) move(event.key === 'ArrowRight' ? 1 : -1);
+          else
+            applyView(current.current.scale, {
+              ...current.current.pan,
+              x: current.current.pan.x + (event.key === 'ArrowRight' ? -40 : 40),
+            });
         }
-        if (event.key === 'ArrowLeft') {
+        if (['+', '=', '-', '0'].includes(event.key)) {
           event.preventDefault();
-          move(-1);
+          applyView(
+            event.key === '0' ? 1 : current.current.scale + (event.key === '-' ? -0.5 : 0.5),
+            current.current.pan,
+          );
         }
       }}
     >
-      <span className="eyebrow">THE OCCASION EDIT</span>
-      <h2>{occasion} gallery</h2>
-      {selected === null ? (
-        <>
-          <p>
-            {photos.length
-              ? 'A closer look at the details. Select a photo to explore.'
-              : 'Photos for this occasion are being gathered. We would love to hear your ideas.'}
-          </p>
-          <div ref={grid} className="occasion-gallery-grid">
-            {photos.map((src, index) => (
-              <button
-                type="button"
-                key={src}
-                onClick={() => setSelected(index)}
-                aria-label={'Open ' + occasion.toLowerCase() + ' photo ' + (index + 1)}
-              >
-                <Image
-                  src={src}
-                  width={650}
-                  height={800}
-                  alt={occasion + ' floral decoration ' + (index + 1)}
-                  sizes="(max-width:600px) 45vw, 30vw"
-                />
-              </button>
-            ))}
-          </div>
-        </>
-      ) : (
-        <>
-          <button className="occasion-back" type="button" onClick={() => setSelected(null)}>
-            <ArrowLeft size={16} />
-            Back to Gallery
+      <header className="gallery-heading">
+        <span className="eyebrow">THE OCCASION EDIT</span>
+        <h2>{occasion} gallery</h2>
+      </header>
+      {selected !== null && (
+        <div className="gallery-toolbar">
+          <button
+            ref={backButton}
+            className="occasion-back"
+            type="button"
+            onClick={() => select(null)}
+          >
+            <ArrowLeft size={16} /> Back to Gallery
           </button>
-          <div className="occasion-gallery-full">
-            <Image
-              key={photos[selected]}
-              src={photos[selected]}
-              width={1400}
-              height={1100}
-              alt={occasion + ' floral decoration ' + (selected + 1)}
-              sizes="(max-width:600px) 90vw, 1000px"
-            />
+          <div className="gallery-zoom-controls" role="group" aria-label="Photograph zoom">
+            <button
+              type="button"
+              aria-label="Zoom out"
+              disabled={view.scale <= 1}
+              onClick={() => applyView(view.scale - 0.5, view.pan)}
+            >
+              <ZoomOut size={19} />
+            </button>
+            <span aria-label="Zoom level" aria-live="polite">
+              {Math.round(view.scale * 100)}%
+            </span>
+            <button
+              type="button"
+              aria-label="Zoom in"
+              disabled={view.scale >= 4}
+              onClick={() => applyView(view.scale + 0.5, view.pan)}
+            >
+              <ZoomIn size={19} />
+            </button>
+            <button
+              type="button"
+              aria-label="Reset zoom"
+              disabled={view.scale === 1}
+              onClick={() => applyView(1)}
+            >
+              <RotateCcw size={17} />
+            </button>
           </div>
-          {descriptions[selected] && (
-            <p className="occasion-photo-description" aria-live="polite">
-              {descriptions[selected]}
+        </div>
+      )}
+      <div className="gallery-body">
+        {selected === null ? (
+          <>
+            <p className="gallery-introduction">
+              {photos.length
+                ? 'A closer look at the details. Select a photo to explore.'
+                : 'Photos for this occasion are being gathered. Tell us about your plans and we’ll help you create a setting that feels like you.'}
             </p>
-          )}
+            <div ref={grid} className="occasion-gallery-grid">
+              {photos.map((src, index) => (
+                <GalleryPhoto
+                  key={src}
+                  src={src}
+                  alt={altTexts[index] || `${occasion} decoration photograph ${index + 1}`}
+                  thumbnail
+                  label={`Open ${occasion.toLowerCase()} photo ${index + 1}`}
+                  onOpen={() => select(index)}
+                />
+              ))}
+            </div>
+          </>
+        ) : (
+          <>
+            <p className="gallery-gesture-hint">
+              Swipe to browse. Pinch or double-tap to zoom. Drag to explore a zoomed photo.
+            </p>
+            <div
+              ref={stage}
+              className="occasion-gallery-full gallery-gesture-stage"
+              aria-label="Photograph viewer"
+              onDoubleClick={() => {
+                if (lastPointerType.current !== 'touch') applyView(view.scale === 1 ? 2 : 1);
+              }}
+              onPointerDown={(event) => {
+                if ((event.target as Element).closest('button')) return;
+                lastPointerType.current = event.pointerType;
+                pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+                event.currentTarget.setPointerCapture?.(event.pointerId);
+                if (pointers.current.size === 1)
+                  gesture.current = {
+                    start: { x: event.clientX, y: event.clientY },
+                    pan: current.current.pan,
+                    scale: current.current.scale,
+                    distance: 0,
+                    center: origin,
+                    pinched: false,
+                  };
+                else if (pointers.current.size === 2) {
+                  const pinch = measurePinch();
+                  gesture.current = {
+                    ...gesture.current,
+                    pan: current.current.pan,
+                    scale: current.current.scale,
+                    ...pinch,
+                    pinched: true,
+                  };
+                }
+              }}
+              onPointerMove={(event) => {
+                if (!pointers.current.has(event.pointerId)) return;
+                pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+                const g = gesture.current;
+                if (pointers.current.size === 2 && g.distance > 0) {
+                  const pinch = measurePinch(),
+                    next = clampZoom((g.scale * pinch.distance) / g.distance),
+                    ratio = next / g.scale,
+                    rect = event.currentTarget.getBoundingClientRect();
+                  applyView(next, {
+                    x:
+                      g.pan.x * ratio +
+                      pinch.center.x -
+                      rect.left -
+                      rect.width / 2 -
+                      (g.center.x - rect.left - rect.width / 2) * ratio,
+                    y:
+                      g.pan.y * ratio +
+                      pinch.center.y -
+                      rect.top -
+                      rect.height / 2 -
+                      (g.center.y - rect.top - rect.height / 2) * ratio,
+                  });
+                } else if (g.scale > 1)
+                  applyView(g.scale, {
+                    x: g.pan.x + event.clientX - g.start.x,
+                    y: g.pan.y + event.clientY - g.start.y,
+                  });
+              }}
+              onPointerUp={(event) => {
+                if (!pointers.current.has(event.pointerId)) return;
+                const g = gesture.current;
+                pointers.current.delete(event.pointerId);
+                if (pointers.current.size === 0) {
+                  const direction = swipeDirection(
+                    event.clientX - g.start.x,
+                    event.clientY - g.start.y,
+                    g.scale,
+                    g.pinched,
+                  );
+                  if (direction) move(direction);
+                  else if (
+                    event.pointerType === 'touch' &&
+                    !g.pinched &&
+                    Math.hypot(event.clientX - g.start.x, event.clientY - g.start.y) < 8
+                  ) {
+                    const now = Date.now(),
+                      previous = lastTap.current;
+                    if (
+                      now - previous.time < 320 &&
+                      Math.hypot(previous.x - event.clientX, previous.y - event.clientY) < 24
+                    ) {
+                      applyView(current.current.scale === 1 ? 2 : 1);
+                      lastTap.current = { time: 0, x: 0, y: 0 };
+                    } else lastTap.current = { time: now, x: event.clientX, y: event.clientY };
+                  }
+                } else {
+                  const point = [...pointers.current.values()][0];
+                  gesture.current = {
+                    ...g,
+                    start: point,
+                    pan: current.current.pan,
+                    scale: current.current.scale,
+                    pinched: true,
+                  };
+                }
+              }}
+              onPointerCancel={() => pointers.current.clear()}
+            >
+              <GalleryPhoto
+                key={photos[selected]}
+                src={photos[selected]}
+                alt={altTexts[selected] || `${occasion} decoration photograph ${selected + 1}`}
+                transform={{
+                  transform: `translate(${view.pan.x}px, ${view.pan.y}px) scale(${view.scale})`,
+                }}
+              />
+            </div>
+            {descriptions[selected] && (
+              <p className="occasion-photo-description">{descriptions[selected]}</p>
+            )}
+          </>
+        )}
+      </div>
+      {selected !== null && (
+        <div className="gallery-footer" role="group" aria-label="Gallery actions">
           <div className="occasion-gallery-controls">
             <button
               type="button"
@@ -111,7 +336,17 @@ export function OccasionGallery({
               <ChevronRight size={20} />
             </button>
           </div>
-        </>
+          <GalleryPhotoEnquiry
+            key={photos[selected]}
+            occasion={occasion}
+            source={photos[selected]}
+            title={
+              descriptions[selected]?.trim() ||
+              altTexts[selected]?.trim() ||
+              `${occasion} design ${selected + 1}`
+            }
+          />
+        </div>
       )}
     </div>
   );

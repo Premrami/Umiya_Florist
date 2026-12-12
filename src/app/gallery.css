@@ -1,0 +1,309 @@
+/* Gallery controls occupy their own rows, leaving photographs unobscured. */
+.website .occasion-gallery-dialog {
+  overflow: hidden;
+  padding: clamp(18px, 3vw, 36px);
+}
+.website .occasion-gallery-dialog .dialog-close {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  margin: 0;
+  z-index: 20;
+  width: 44px;
+  height: 44px;
+}
+.gallery-enhanced {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 108px);
+  min-height: 0;
+}
+.gallery-heading {
+  flex: none;
+  padding-right: 54px;
+}
+.gallery-enhanced .gallery-heading h2 {
+  margin: 10px 0 14px;
+  padding: 0;
+}
+.gallery-body {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.gallery-body:has(.occasion-gallery-full) {
+  display: flex;
+  flex-direction: column;
+}
+.gallery-body:has(.occasion-gallery-full) > :not(.occasion-gallery-full) {
+  flex: none;
+}
+.gallery-body .occasion-gallery-full {
+  flex: 1 1 auto;
+  min-height: 100px;
+}
+.gallery-introduction {
+  margin: 0 0 20px;
+  line-height: 1.8;
+}
+.gallery-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 0 12px;
+  flex: none;
+}
+.gallery-zoom-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.gallery-zoom-controls button,
+.gallery-enhanced .gallery-retry {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--lux-border);
+  border-radius: 8px;
+  background: var(--lux-pearl);
+  color: var(--lux-black);
+}
+.gallery-zoom-controls span {
+  min-width: 42px;
+  text-align: center;
+  font-size: 12px;
+}
+.gallery-enhanced .gallery-gesture-hint {
+  margin: 0 0 10px;
+  font-size: 12px;
+  color: var(--lux-muted);
+  line-height: 1.6;
+}
+.gallery-enhanced .occasion-gallery-grid .gallery-thumbnail {
+  position: relative;
+  display: block;
+  height: 260px;
+  width: 100%;
+  padding: 8px;
+  overflow: hidden;
+  border: 1px solid var(--lux-border);
+  border-radius: 8px;
+  background: var(--lux-nude);
+}
+.gallery-enhanced .occasion-gallery-grid img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+}
+.gallery-enhanced .occasion-gallery-full {
+  margin: 0;
+  height: min(50dvh, 560px);
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+.gallery-enhanced .occasion-gallery-full:active {
+  cursor: grabbing;
+}
+.gallery-photo-surface {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.gallery-enhanced .occasion-gallery-full .gallery-photo-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transform-origin: center;
+}
+.gallery-photo-loading,
+.gallery-photo-error {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--lux-muted);
+  pointer-events: none;
+  font-size: 12px;
+}
+.gallery-photo-loading svg {
+  animation: gallery-spin 1.2s linear infinite;
+}
+.gallery-photo-error {
+  flex-direction: column;
+  padding: 16px;
+  text-align: center;
+}
+.gallery-enhanced .gallery-retry {
+  position: absolute;
+  top: calc(50% + 20px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 12px;
+  white-space: nowrap;
+}
+.gallery-enhanced .gallery-retry:is(:hover, :focus-visible) {
+  transform: translateX(-50%);
+}
+.gallery-enhanced .occasion-photo-description {
+  margin: 12px 0 0;
+  padding: 12px;
+  border-left: 2px solid var(--lux-rose);
+  background: var(--lux-nude);
+  line-height: 1.7;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.gallery-footer {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--lux-border);
+  background: var(--lux-pearl);
+}
+.gallery-footer .occasion-gallery-controls {
+  margin: 0;
+  gap: 12px;
+}
+.website .gallery-enquiry {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  white-space: normal;
+  text-align: center;
+  padding: 12px 18px;
+  background: var(--lux-black);
+  color: var(--lux-pearl);
+  border: 1px solid var(--lux-black);
+  border-radius: 8px;
+  font-size: 13px;
+}
+.website .gallery-enquiry:is(:hover, :focus-visible) {
+  background: var(--lux-rose);
+  border-color: var(--lux-rose);
+  color: var(--lux-black);
+}
+@keyframes gallery-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (max-width: 600px) {
+  .gallery-enhanced {
+    max-height: calc(100dvh - 72px);
+  }
+  .gallery-enhanced .occasion-gallery-grid .gallery-thumbnail {
+    height: 180px;
+    padding: 4px;
+  }
+  .gallery-enhanced .occasion-gallery-full {
+    height: min(43dvh, 400px);
+    min-height: 100px;
+  }
+  .gallery-footer {
+    justify-content: center;
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .gallery-footer .gallery-enquiry {
+    width: 100%;
+  }
+  .gallery-toolbar {
+    gap: 8px;
+  }
+  .gallery-zoom-controls {
+    gap: 4px;
+  }
+  .gallery-enhanced .gallery-heading h2 {
+    font-size: 25px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gallery-photo-loading svg {
+    animation: none;
+  }
+}
+
+/* A display-contents picture preserves the existing card image box and hover animation. */
+.decoration-cover-picture {
+  display: contents;
+}
+.website .decoration-card .decoration-card-image {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  object-fit: cover;
+  object-position: center top;
+  opacity: 1;
+  filter: none;
+  transform: none;
+}
+
+.gallery-photo-actions {
+  min-width: 0;
+  max-width: 100%;
+  flex: 1;
+}
+.gallery-enquiry-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.gallery-enhanced .gallery-share-photo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid var(--lux-border);
+  border-radius: 8px;
+  background: var(--lux-pearl);
+  color: var(--lux-black);
+  font-size: 13px;
+}
+.gallery-share-photo:disabled {
+  opacity: 0.6;
+}
+.gallery-enhanced .gallery-share-note {
+  margin: 8px 0 0;
+  color: var(--lux-muted);
+  font-size: 11px;
+  line-height: 1.5;
+  text-align: right;
+}
+@media (max-width: 600px) {
+  .gallery-photo-actions {
+    flex: 1 0 100%;
+  }
+  .gallery-enquiry-buttons > * {
+    width: 100%;
+  }
+  .gallery-enhanced .gallery-share-note {
+    text-align: center;
+  }
+}
