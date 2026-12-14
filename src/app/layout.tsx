@@ -12,6 +12,8 @@ import './studio-theme.css';
 import './public-responsive.css';
 import './gallery.css';
 import './privacy-notice.css';
+import './analytics-consent.css';
+import { AnalyticsConsentBanner } from '@/components/analytics-consent';
 const displayFont = localFont({
   src: [
     {
@@ -100,6 +102,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         {children}
         <Suspense fallback={null}>
           <PublicContactControls />
+          <AnalyticsConsentBanner
+            production={process.env.ANALYTICS_PRODUCTION === 'true'}
+            measurementId={process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || ''}
+          />
         </Suspense>
         {process.env.NEXT_PUBLIC_ENABLE_WEB_VITALS === 'true' && <WebVitals />}
       </body>

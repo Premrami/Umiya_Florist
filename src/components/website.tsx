@@ -1,5 +1,7 @@
 'use client';
 import Image from 'next/image';
+import { CookiePreferencesButton } from './analytics-consent';
+import { trackAnalytics, trackConfirmedEnquiry } from '@/lib/analytics';
 import { DecorationCard } from './decoration-card';
 import { DecorationGrid } from './decoration-grid';
 import { ServiceMarquee } from './service-marquee';
@@ -265,6 +267,7 @@ export function Website({
     };
   }, [entranceReady, secondaryPage]);
   const open = (type: string) => {
+    trackAnalytics('enquiry_form_open', { enquiry_type: type });
     setInquiry(type);
   };
   const occasionCovers = useMemo(() => {
@@ -738,6 +741,7 @@ export function Website({
         </div>
         <div className="footer-bottom">
           <span>© {new Date().getFullYear()} Umiya Florist</span>
+          <CookiePreferencesButton />
           <Link className="footer-privacy-link" href="/privacy">
             Privacy Notice
           </Link>
@@ -897,6 +901,7 @@ function InquiryForm({ type, compact = false }: { type: string; compact?: boolea
       }
       if (json.received !== true)
         throw new Error('Your enquiry could not be confirmed. Please retry.');
+      trackConfirmedEnquiry(key.current, type);
       setSuccess(true);
       form.reset();
       setSummary({});

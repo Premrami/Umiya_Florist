@@ -2,11 +2,16 @@ import type { NextConfig } from 'next';
 import { assertProductionOrigin } from './scripts/production-origin.mjs';
 import { isPreviewDeployment, publicSiteOrigin } from './src/lib/public-origin.mjs';
 assertProductionOrigin();
+const analyticsProduction =
+  process.env.NODE_ENV === 'production' &&
+  process.env.CONTEXT === 'production' &&
+  /^G-[A-Z0-9]+$/.test(process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || '');
 const config: NextConfig = {
   poweredByHeader: false,
   // Hosting detection is captured at build time; Netlify build-only variables need not exist in Functions.
   // This is a non-secret platform label, never a credential or user-supplied proxy header.
   env: {
+    ANALYTICS_PRODUCTION: analyticsProduction ? 'true' : 'false',
     INQUIRY_TRUSTED_PROXY:
       process.env.NETLIFY === 'true' ? 'netlify' : process.env.VERCEL ? 'vercel' : 'none',
   },
@@ -62,11 +67,18 @@ const config: NextConfig = {
               "frame-ancestors 'none'",
               "form-action 'self'",
               "script-src 'self' 'unsafe-inline'" +
+                (analyticsProduction ? ' https://www.googletagmanager.com' : '') +
                 (process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : ''),
               "style-src 'self' 'unsafe-inline'",
-              "img-src 'self' data: https://images.unsplash.com https://*.supabase.co",
+              "img-src 'self' data: https://images.unsplash.com https://*.supabase.co" +
+                (analyticsProduction
+                  ? ' https://www.googletagmanager.com https://www.google-analytics.com https://region1.google-analytics.com'
+                  : ''),
               "font-src 'self'",
-              "connect-src 'self'",
+              "connect-src 'self'" +
+                (analyticsProduction
+                  ? ' https://www.googletagmanager.com https://www.google-analytics.com https://region1.google-analytics.com'
+                  : ''),
               "frame-src 'none'",
             ].join('; '),
           },

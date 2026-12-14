@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
+import { trackAnalytics } from '@/lib/analytics';
 import { GalleryPhotoEnquiry } from './gallery-photo-enquiry';
 import { GalleryPhoto } from './gallery-photo';
 import { clampZoom, swipeDirection } from '@/lib/gallery-photo-details';
@@ -18,6 +19,8 @@ export function OccasionGallery({
   descriptions?: string[];
   altTexts?: string[];
 }) {
+  const viewed = useRef<string | null>(null);
+  const opened = useRef(false);
   const [selected, setSelected] = useState<number | null>(null);
   const [view, setView] = useState({ scale: 1, pan: origin });
   const current = useRef(view);
@@ -37,6 +40,18 @@ export function OccasionGallery({
     center: origin,
     pinched: false,
   });
+  useEffect(() => {
+    if (!opened.current) {
+      trackAnalytics('gallery_view', { decoration_category: occasion });
+      opened.current = true;
+    }
+  }, [occasion]);
+  useEffect(() => {
+    const key = selected === null ? null : `${occasion}:${selected}`;
+    if (key !== null && viewed.current !== key)
+      trackAnalytics('gallery_photo_view', { decoration_category: occasion });
+    viewed.current = key;
+  }, [occasion, selected]);
   const applyView = (scale: number, pan: Point = origin) => {
     scale = clampZoom(scale);
     const el = stage.current,
@@ -106,6 +121,7 @@ export function OccasionGallery({
   return (
     <div
       className="occasion-gallery-content gallery-enhanced"
+      data-analytics-category={occasion}
       onKeyDown={(event) => {
         if (selected === null || event.ctrlKey || event.metaKey || event.altKey) return;
         if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {

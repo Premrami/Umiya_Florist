@@ -50,7 +50,7 @@ it('uses page-specific metadata and the central production origin', async () => 
   expect(metadata.alternates?.canonical).toBe('https://www.umiyaflorist.com/privacy');
   expect(metadata.openGraph).toMatchObject({ url: 'https://www.umiyaflorist.com/privacy' });
 });
-it('uses approved contact and retention wording, conditional providers, and no unfinished or analytics copy', async () => {
+it('uses approved contact and retention wording, conditional providers, and no unfinished copy', async () => {
   const { default: PrivacyPage } = await import('../src/app/privacy/page');
   const html = renderToStaticMarkup(await PrivacyPage());
   for (const name of ['Netlify', 'Supabase', 'Razorpay', 'Resend', 'Twilio'])
@@ -58,7 +58,10 @@ it('uses approved contact and retention wording, conditional providers, and no u
   expect(html).toContain('Where configured and enabled');
   expect(html).toContain('reasonably necessary');
   expect(html).not.toMatch(
-    /launch draft|awaiting approval|\[.*approved.*\]|Google Analytics|automatically deleted/i,
+    /launch draft|awaiting approval|\[.*approved.*\]|automatically deleted/i,
   );
   expect(html).toContain('https://www.whatsapp.com/legal/privacy-policy');
+  expect(html).toContain('Google Analytics 4');
+  expect(html).toContain('Cookie Preferences');
+  expect(html).toContain('Analytics does not load or send requests before you accept');
 });

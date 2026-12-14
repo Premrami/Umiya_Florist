@@ -60,6 +60,36 @@ export default async function PrivacyPage() {
             .
           </p>
         </section>
+        <section aria-labelledby="privacy-analytics">
+          <h2 id="privacy-analytics">Analytics and Your Cookie Preferences</h2>
+          <p>
+            If you accept analytics, we use Google Analytics 4, provided by Google, to understand
+            public page visits and interactions such as gallery views and enquiry actions. Google
+            Analytics uses cookies and processes technical information, including browser and device
+            information and your IP address when receiving requests. We do not send your name,
+            contact details, enquiry contents, photograph captions or private identifiers to
+            Analytics.
+          </p>
+          <p>
+            Analytics does not load or send requests before you accept. Advertising storage,
+            advertising personalisation and advertising user-data collection remain disabled. You
+            can accept, decline or withdraw analytics consent through Cookie Preferences in the
+            footer. We remember your choice in your browser; withdrawing consent removes Analytics
+            cookies and refreshes the page to stop Analytics. Your choice does not affect enquiries
+            or other essential website services.
+          </p>
+          <p>
+            Learn how Google handles information at{' '}
+            <a
+              href="https://policies.google.com/technologies/partner-sites"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Google’s partner-site privacy information
+            </a>
+            .
+          </p>
+        </section>
         <section aria-labelledby="privacy-retention">
           <h2 id="privacy-retention">Data Retention</h2>
           <p>
