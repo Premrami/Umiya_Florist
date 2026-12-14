@@ -76,11 +76,13 @@ function Brand({
   logo,
   priority = false,
   footer = false,
+  href = '#home',
 }: {
   name?: string;
   logo?: string;
   priority?: boolean;
   footer?: boolean;
+  href?: string;
 }) {
   const readableTagline = !logo || logo === '/images/umiya-florist-logo.webp';
   const image = (
@@ -96,7 +98,7 @@ function Brand({
     />
   );
   return (
-    <a className="wordmark" href="#home" aria-label={`${name} — Home`}>
+    <a className="wordmark" href={href} aria-label={`${name} — Home`}>
       {readableTagline ? (
         <span className={`brand-lockup${footer ? ' footer-brand-lockup' : ''}`}>
           <span className="brand-image">{image}</span>
@@ -175,7 +177,15 @@ function Modal({
     </dialog>
   );
 }
-export function Website({ content: c }: { content: PublicContent }) {
+export function Website({
+  content: c,
+  children,
+}: {
+  content: PublicContent;
+  children?: React.ReactNode;
+}) {
+  const secondaryPage = children !== undefined;
+  const homeHref = (id: string) => `${secondaryPage ? '/' : ''}#${id}`;
   const testimonials = c.testimonials.filter(
     (review) =>
       review.quote?.trim() &&
@@ -186,9 +196,9 @@ export function Website({ content: c }: { content: PublicContent }) {
   const contactInstagram =
     c.settings.instagram?.trim() || 'https://www.instagram.com/_umiyaflorist/';
   const entranceReady = useContext(EntranceReadyContext);
-  const [activeSection, setActiveSection] = useState('home');
+  const [activeSection, setActiveSection] = useState(secondaryPage ? '' : 'home');
   useEffect(() => {
-    if (!entranceReady) return;
+    if (!entranceReady || secondaryPage) return;
     const observer = new IntersectionObserver(
       (entries) => {
         const visible = entries
@@ -200,14 +210,14 @@ export function Website({ content: c }: { content: PublicContent }) {
     );
     document.querySelectorAll('main > section[id]').forEach((section) => observer.observe(section));
     return () => observer.disconnect();
-  }, [entranceReady]);
+  }, [entranceReady, secondaryPage]);
   const root = useRef<HTMLDivElement>(null),
     [menu, setMenu] = useState(false),
     [inquiry, setInquiry] = useState(''),
     [occasionAlbum, setOccasionAlbum] = useState<string | null>(null),
     [allDecorations, setAllDecorations] = useState(false);
   useEffect(() => {
-    if (!entranceReady) return;
+    if (!entranceReady || secondaryPage) return;
     const requested = new URLSearchParams(window.location.search).get('decoration-gallery');
     if (
       !requested ||
@@ -220,13 +230,13 @@ export function Website({ content: c }: { content: PublicContent }) {
       if (occasions.indexOf(requested as (typeof occasions)[number]) > 2) setAllDecorations(true);
     });
     return () => cancelAnimationFrame(frame);
-  }, [entranceReady]);
+  }, [entranceReady, secondaryPage]);
   const hero = c.sections.hero ?? {},
     about = c.sections.about ?? {},
     pooja = c.sections.pooja ?? {},
     contact = c.sections.contact ?? {};
   useEffect(() => {
-    if (!entranceReady) return;
+    if (!entranceReady || secondaryPage) return;
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
     let disposed = false;
     let generation = 0;
@@ -253,7 +263,7 @@ export function Website({ content: c }: { content: PublicContent }) {
       preference.removeEventListener('change', refresh);
       cleanup?.();
     };
-  }, [entranceReady]);
+  }, [entranceReady, secondaryPage]);
   const open = (type: string) => {
     setInquiry(type);
   };
@@ -310,7 +320,7 @@ export function Website({ content: c }: { content: PublicContent }) {
       />
     ));
   return (
-    <div className="website" ref={root}>
+    <div className={`website${secondaryPage ? ' privacy-website' : ''}`} ref={root}>
       {c.preview && (
         <div className="preview-bar">
           DESIGN PREVIEW
@@ -330,12 +340,12 @@ export function Website({ content: c }: { content: PublicContent }) {
         <div className="reading-progress" aria-hidden="true">
           <span />
         </div>
-        <Brand name={c.settings.name} logo={c.settings.logo_url} priority />
+        <Brand name={c.settings.name} logo={c.settings.logo_url} href={homeHref('home')} priority />
         <nav aria-label="Main navigation">
           {nav.map(([n, id]) => (
             <a
               key={id}
-              href={'#' + id}
+              href={homeHref(id)}
               aria-current={activeSection === id ? 'location' : undefined}
             >
               {n}
@@ -344,7 +354,7 @@ export function Website({ content: c }: { content: PublicContent }) {
         </nav>
         <a
           className="header-contact header-contact-standard"
-          href="#contact"
+          href={homeHref('contact')}
           aria-current={activeSection === 'contact' ? 'location' : undefined}
         >
           <span className="contact-label-desktop">Let’s Talk Flowers</span>
@@ -376,7 +386,7 @@ export function Website({ content: c }: { content: PublicContent }) {
           {nav.map(([n, id], index) => (
             <a
               key={id}
-              href={'#' + id}
+              href={homeHref(id)}
               className={index < 4 ? 'mobile-nav-primary' : undefined}
               onClick={() => setMenu(false)}
             >
@@ -392,7 +402,7 @@ export function Website({ content: c }: { content: PublicContent }) {
             id,
             label,
             icon: [House, BookOpen, Sprout, Flower2][index],
-            href: '#' + id,
+            href: homeHref(id),
             active: activeSection === id,
           })),
           {
@@ -405,269 +415,282 @@ export function Website({ content: c }: { content: PublicContent }) {
           },
         ]}
       />
-      <main id="main">
-        <section id="home" className="hero">
-          <div className="hero-copy">
-            <div className="eyebrow reveal">
-              <span /> UMIYA FLORIST · AHMEDABAD
-            </div>
-            <h1 className="reveal">
-              {hero.headline || (
-                <>
-                  Where flowers
-                  <br />
-                  become <em>memories.</em>
-                </>
-              )}
-            </h1>
-            <p className="reveal">
-              {hero.description ||
-                'Premium wedding, engagement and event flower decoration, beautifully crafted to make every celebration unforgettable.'}
-            </p>
-            <div className="hero-actions reveal">
-              <a className="button botanical-button" href="#decorations">
-                Explore Our Occasions <ArrowUpRight size={18} />
-                <Botanical />
-              </a>
-              <WhatsAppLink className="text-link" aria-label="Get a Free Quote on WhatsApp">
-                Get a Free Quote <MoveRight size={18} />
-              </WhatsAppLink>
-            </div>
-            <div className="hero-caption reveal">
-              <span className="tiny-star">✳</span>
-              <span>
-                FOR LOVE. FOR DEVOTION.
-                <br />
-                FOR EVERY BEAUTIFUL REASON.
-              </span>
-            </div>
-          </div>
-          <div className="hero-image">
-            <Image
-              src={hero.image_url || photos.hero}
-              alt="An expressive bouquet of roses and seasonal flowers"
-              fill
-              preload
-              fetchPriority="high"
-              sizes="(max-width:700px) 100vw, 60vw"
-            />
-            <div className="image-shade" />
-            <span className="vertical-caption">THE ART OF GIVING, BEAUTIFULLY REIMAGINED</span>
-            <div className="hero-image-label">
-              <span className="hero-feeling">
-                Made with feeling <i>✶</i>
-              </span>
-            </div>
-          </div>
-          <span className="hero-edition">FRESH FLOWERS. TIMELESS FEELINGS.</span>
-        </section>
-        <ServiceMarquee />
-        <section id="about" className="about section-pad">
-          <div className="about-image">
-            <div className="section-image-viewport">
-              <Image
-                fill
-                src={
-                  about.image_url && about.image_url !== photos.wedding
-                    ? about.image_url
-                    : photos.about
-                }
-                alt="Pink and white floral arrangements decorating an elegant event table"
-                quality={100}
-                sizes="(max-width: 700px) calc(120vw - 38.4px), (max-width: 1050px) 85vw, 1100px"
-              />
-            </div>
-            <div className="image-stamp">
-              GATHERED<em>with love</em>
-              <Flower2 size={24} />
-            </div>
-          </div>
-          <div className="about-copy">
-            <div className="eyebrow">01 — A NOTE FROM OUR STUDIO</div>
-            <h2>
-              {about.headline || (
-                <>
-                  Some things are
-                  <br />
-                  better said <em>in flowers.</em>
-                </>
-              )}
-            </h2>
-            <p>
-              {about.description ||
-                'Flowers are the language of love, devotion, celebration, and remembrance. At Umiya Florist, we bring that language to life — one thoughtful arrangement at a time.'}
-            </p>
-            <p>
-              From the flowers that begin your morning rituals to the blooms that frame your biggest
-              days, we make room for beauty in every moment.
-            </p>
-            <a href="#contact" className="text-link">
-              Let’s Create Something Meaningful <ArrowUpRight size={18} />
-            </a>
-            <div className="signature">With flowers, with feeling.</div>
-          </div>
-        </section>
-        <section id="pooja" className="pooja">
-          <div className="pooja-copy">
-            <div className="eyebrow">02 — EVERYDAY, SACRED</div>
-            <h2>
-              {pooja.headline || (
-                <>
-                  A fresh beginning.
-                  <br />
-                  <em>Every morning.</em>
-                </>
-              )}
-            </h2>
-            <p>
-              {pooja.description ||
-                'Fresh jasmine, marigolds, rose petals and lovingly strung garlands. Flowers for your daily pooja, your home, and your moments of devotion.'}
-            </p>
-            <div className="pooja-tags">
-              <span>Loose flowers</span>
-              <span>Fresh garlands</span>
-              <span>Recurring supply</span>
-            </div>
-            <button className="button" onClick={() => open('Pooja Flower Subscription')}>
-              Enquire About Daily Flowers <ArrowUpRight size={18} />
-            </button>
-            <small>Tell us your requirements. We’ll help you plan your supply.</small>
-          </div>
-          <div className="pooja-image">
-            <div className="section-image-viewport">
-              <Image
-                fill
-                src={pooja.image_url || photos.petals}
-                alt="Fresh flowers for everyday rituals"
-                sizes="(max-width:700px) 100vw, 50vw"
-              />
-            </div>
-            <span>BEAUTY IN THE EVERYDAY</span>
-          </div>
-        </section>
-        <section id="decorations" className="decorations decoration-grid-section section-pad">
-          <div className="section-top">
-            <div>
-              <div className="eyebrow">03 — OCCASIONS, TRANSFORMED</div>
-              <h2>
-                {c.sections.decorations?.headline || (
-                  <>
-                    Your moments.
+      <main id="main" className={secondaryPage ? 'privacy-notice' : undefined}>
+        {children ?? (
+          <>
+            <section id="home" className="hero">
+              <div className="hero-copy">
+                <div className="eyebrow reveal">
+                  <span /> UMIYA FLORIST · AHMEDABAD
+                </div>
+                <h1 className="reveal">
+                  {hero.headline || (
+                    <>
+                      Where flowers
+                      <br />
+                      become <em>memories.</em>
+                    </>
+                  )}
+                </h1>
+                <p className="reveal">
+                  {hero.description ||
+                    'Premium wedding, engagement and event flower decoration, beautifully crafted to make every celebration unforgettable.'}
+                </p>
+                <div className="hero-actions reveal">
+                  <a className="button botanical-button" href="#decorations">
+                    Explore Our Occasions <ArrowUpRight size={18} />
+                    <Botanical />
+                  </a>
+                  <WhatsAppLink className="text-link" aria-label="Get a Free Quote on WhatsApp">
+                    Get a Free Quote <MoveRight size={18} />
+                  </WhatsAppLink>
+                </div>
+                <div className="hero-caption reveal">
+                  <span className="tiny-star">✳</span>
+                  <span>
+                    FOR LOVE. FOR DEVOTION.
                     <br />
-                    <em>Our floral imagination.</em>
+                    FOR EVERY BEAUTIFUL REASON.
+                  </span>
+                </div>
+              </div>
+              <div className="hero-image">
+                <Image
+                  src={hero.image_url || photos.hero}
+                  alt="An expressive bouquet of roses and seasonal flowers"
+                  fill
+                  preload
+                  fetchPriority="high"
+                  sizes="(max-width:700px) 100vw, 60vw"
+                />
+                <div className="image-shade" />
+                <span className="vertical-caption">THE ART OF GIVING, BEAUTIFULLY REIMAGINED</span>
+                <div className="hero-image-label">
+                  <span className="hero-feeling">
+                    Made with feeling <i>✶</i>
+                  </span>
+                </div>
+              </div>
+              <span className="hero-edition">FRESH FLOWERS. TIMELESS FEELINGS.</span>
+            </section>
+            <ServiceMarquee />
+            <section id="about" className="about section-pad">
+              <div className="about-image">
+                <div className="section-image-viewport">
+                  <Image
+                    fill
+                    src={
+                      about.image_url && about.image_url !== photos.wedding
+                        ? about.image_url
+                        : photos.about
+                    }
+                    alt="Pink and white floral arrangements decorating an elegant event table"
+                    quality={100}
+                    sizes="(max-width: 700px) calc(120vw - 38.4px), (max-width: 1050px) 85vw, 1100px"
+                  />
+                </div>
+                <div className="image-stamp">
+                  GATHERED<em>with love</em>
+                  <Flower2 size={24} />
+                </div>
+              </div>
+              <div className="about-copy">
+                <div className="eyebrow">01 — A NOTE FROM OUR STUDIO</div>
+                <h2>
+                  {about.headline || (
+                    <>
+                      Some things are
+                      <br />
+                      better said <em>in flowers.</em>
+                    </>
+                  )}
+                </h2>
+                <p>
+                  {about.description ||
+                    'Flowers are the language of love, devotion, celebration, and remembrance. At Umiya Florist, we bring that language to life — one thoughtful arrangement at a time.'}
+                </p>
+                <p>
+                  From the flowers that begin your morning rituals to the blooms that frame your
+                  biggest days, we make room for beauty in every moment.
+                </p>
+                <a href="#contact" className="text-link">
+                  Let’s Create Something Meaningful <ArrowUpRight size={18} />
+                </a>
+                <div className="signature">With flowers, with feeling.</div>
+              </div>
+            </section>
+            <section id="pooja" className="pooja">
+              <div className="pooja-copy">
+                <div className="eyebrow">02 — EVERYDAY, SACRED</div>
+                <h2>
+                  {pooja.headline || (
+                    <>
+                      A fresh beginning.
+                      <br />
+                      <em>Every morning.</em>
+                    </>
+                  )}
+                </h2>
+                <p>
+                  {pooja.description ||
+                    'Fresh jasmine, marigolds, rose petals and lovingly strung garlands. Flowers for your daily pooja, your home, and your moments of devotion.'}
+                </p>
+                <div className="pooja-tags">
+                  <span>Loose flowers</span>
+                  <span>Fresh garlands</span>
+                  <span>Recurring supply</span>
+                </div>
+                <button className="button" onClick={() => open('Pooja Flower Subscription')}>
+                  Enquire About Daily Flowers <ArrowUpRight size={18} />
+                </button>
+                <small>Tell us your requirements. We’ll help you plan your supply.</small>
+              </div>
+              <div className="pooja-image">
+                <div className="section-image-viewport">
+                  <Image
+                    fill
+                    src={pooja.image_url || photos.petals}
+                    alt="Fresh flowers for everyday rituals"
+                    sizes="(max-width:700px) 100vw, 50vw"
+                  />
+                </div>
+                <span>BEAUTY IN THE EVERYDAY</span>
+              </div>
+            </section>
+            <section id="decorations" className="decorations decoration-grid-section section-pad">
+              <div className="section-top">
+                <div>
+                  <div className="eyebrow">03 — OCCASIONS, TRANSFORMED</div>
+                  <h2>
+                    {c.sections.decorations?.headline || (
+                      <>
+                        Your moments.
+                        <br />
+                        <em>Our floral imagination.</em>
+                      </>
+                    )}
+                  </h2>
+                  <p className="decoration-section-description">
+                    {c.sections.decorations?.description ||
+                      'From the first idea to the final stem, let’s create a setting that feels entirely yours.'}
+                  </p>
+                </div>
+                <button className="text-link" onClick={() => open('Event Decoration')}>
+                  Plan Your Event <ArrowUpRight size={18} />
+                </button>
+              </div>
+              <DecorationGrid
+                cards={decorationCards}
+                expanded={allDecorations}
+                onExpandedChange={setAllDecorations}
+              />
+            </section>
+            <section className="why section-pad">
+              <div className="eyebrow">THE FLORIST TOUCH</div>
+              <h2>
+                {c.sections.why?.headline || (
+                  <>
+                    It’s all in <em>the details.</em>
                   </>
                 )}
               </h2>
-              <p className="decoration-section-description">
-                {c.sections.decorations?.description ||
-                  'From the first idea to the final stem, let’s create a setting that feels entirely yours.'}
-              </p>
-            </div>
-            <button className="text-link" onClick={() => open('Event Decoration')}>
-              Plan Your Event <ArrowUpRight size={18} />
-            </button>
-          </div>
-          <DecorationGrid
-            cards={decorationCards}
-            expanded={allDecorations}
-            onExpandedChange={setAllDecorations}
-          />
-        </section>
-        <section className="why section-pad">
-          <div className="eyebrow">THE UMIYA TOUCH</div>
-          <h2>
-            {c.sections.why?.headline || (
-              <>
-                It’s all in <em>the details.</em>
-              </>
+              <DetailJourney>
+                {[
+                  ['01', 'Freshness, first', 'Beautiful stems, chosen with care.'],
+                  ['02', 'Made for you', 'Personal arrangements for your occasion.'],
+                  [
+                    '03',
+                    'Everyday & extraordinary',
+                    'From morning rituals to milestone celebrations.',
+                  ],
+                  ['04', 'A personal touch', 'Thoughtful service, from idea to arrangement.'],
+                ].map(([n, t, d]) => (
+                  <article key={n}>
+                    <small>{n}</small>
+                    <h3>{t}</h3>
+                    <p>{d}</p>
+                  </article>
+                ))}
+              </DetailJourney>
+            </section>
+            {testimonials.length > 0 && (
+              <section id="testimonials" className="testimonials section-pad">
+                <div className="eyebrow">WORDS WE TREASURE</div>
+                <h2>Kind words from our customers.</h2>
+                {testimonials.map((t) => (
+                  <blockquote key={t.id}>
+                    “{t.quote}”<cite>{t.display_name}</cite>
+                  </blockquote>
+                ))}
+              </section>
             )}
-          </h2>
-          <DetailJourney>
-            {[
-              ['01', 'Freshness, first', 'Beautiful stems, chosen with care.'],
-              ['02', 'Made for you', 'Personal arrangements for your occasion.'],
-              ['03', 'Everyday & extraordinary', 'From morning rituals to milestone celebrations.'],
-              ['04', 'A personal touch', 'Thoughtful service, from idea to arrangement.'],
-            ].map(([n, t, d]) => (
-              <article key={n}>
-                <small>{n}</small>
-                <h3>{t}</h3>
-                <p>{d}</p>
-              </article>
-            ))}
-          </DetailJourney>
-        </section>
-        {testimonials.length > 0 && (
-          <section id="testimonials" className="testimonials section-pad">
-            <div className="eyebrow">WORDS WE TREASURE</div>
-            <h2>Kind words from our customers.</h2>
-            {testimonials.map((t) => (
-              <blockquote key={t.id}>
-                “{t.quote}”<cite>{t.display_name}</cite>
-              </blockquote>
-            ))}
-          </section>
+            {c.social.length > 0 && (
+              <section className="social section-pad">
+                <div className="eyebrow">A LITTLE MORE FROM OUR STUDIO</div>
+                <h2>
+                  In good <em>company.</em>
+                </h2>
+                <div className="portfolio-grid">
+                  {c.social.map((s) => (
+                    <figure key={s.id}>
+                      <Image src={s.image_url} width={800} height={800} alt={s.alt_text} />
+                      <figcaption>{s.name}</figcaption>
+                    </figure>
+                  ))}
+                </div>
+              </section>
+            )}
+            {c.faqs.length > 0 && (
+              <section className="section-pad faq-section">
+                <h2>
+                  A few <em>thoughtful answers.</em>
+                </h2>
+                {c.faqs.map((f) => (
+                  <details key={f.id}>
+                    <summary>{f.name}</summary>
+                    <p>{f.answer}</p>
+                  </details>
+                ))}
+              </section>
+            )}
+            <section id="contact" className="contact section-pad">
+              <div>
+                <div className="eyebrow">LET SOMETHING BEAUTIFUL BEGIN</div>
+                <h2>
+                  {contact.headline || (
+                    <>
+                      Tell us what
+                      <br />
+                      you’re <em>dreaming of.</em>
+                    </>
+                  )}
+                </h2>
+                <p>
+                  {contact.description ||
+                    'A bouquet, a daily ritual, a once-in-a-lifetime celebration. We’d love to be a part of it.'}
+                </p>
+                <div className="contact-details">
+                  {c.settings.hours && <p>{c.settings.hours}</p>}
+                  <WhatsAppLink className="text-link contact-whatsapp-link">
+                    <WhatsAppIcon width="18" height="18" /> Chat on WhatsApp{' '}
+                    <ArrowUpRight size={16} aria-hidden="true" />
+                  </WhatsAppLink>
+                </div>
+              </div>
+              <InquiryForm type="General" compact />
+            </section>
+          </>
         )}
-        {c.social.length > 0 && (
-          <section className="social section-pad">
-            <div className="eyebrow">A LITTLE MORE FROM OUR STUDIO</div>
-            <h2>
-              In good <em>company.</em>
-            </h2>
-            <div className="portfolio-grid">
-              {c.social.map((s) => (
-                <figure key={s.id}>
-                  <Image src={s.image_url} width={800} height={800} alt={s.alt_text} />
-                  <figcaption>{s.name}</figcaption>
-                </figure>
-              ))}
-            </div>
-          </section>
-        )}
-        {c.faqs.length > 0 && (
-          <section className="section-pad faq-section">
-            <h2>
-              A few <em>thoughtful answers.</em>
-            </h2>
-            {c.faqs.map((f) => (
-              <details key={f.id}>
-                <summary>{f.name}</summary>
-                <p>{f.answer}</p>
-              </details>
-            ))}
-          </section>
-        )}
-        <section id="contact" className="contact section-pad">
-          <div>
-            <div className="eyebrow">LET SOMETHING BEAUTIFUL BEGIN</div>
-            <h2>
-              {contact.headline || (
-                <>
-                  Tell us what
-                  <br />
-                  you’re <em>dreaming of.</em>
-                </>
-              )}
-            </h2>
-            <p>
-              {contact.description ||
-                'A bouquet, a daily ritual, a once-in-a-lifetime celebration. We’d love to be a part of it.'}
-            </p>
-            <div className="contact-details">
-              {c.settings.hours && <p>{c.settings.hours}</p>}
-              <WhatsAppLink className="text-link contact-whatsapp-link">
-                <WhatsAppIcon width="18" height="18" /> Chat on WhatsApp{' '}
-                <ArrowUpRight size={16} aria-hidden="true" />
-              </WhatsAppLink>
-            </div>
-          </div>
-          <InquiryForm type="General" compact />
-        </section>
       </main>
       <footer>
         <div className="footer-main">
           <div className="footer-top">
-            <Brand name={c.settings.name} logo={c.settings.logo_url} footer />
+            <Brand
+              name={c.settings.name}
+              logo={c.settings.logo_url}
+              href={homeHref('home')}
+              footer
+            />
           </div>
           <nav className="footer-nav" aria-label="Footer navigation">
             {[
@@ -679,7 +702,7 @@ export function Website({ content: c }: { content: PublicContent }) {
                 {nav
                   .filter(([, id]) => group.ids.includes(id))
                   .map(([name, id]) => (
-                    <a key={id} href={'#' + id}>
+                    <a key={id} href={homeHref(id)}>
                       {name}
                     </a>
                   ))}
@@ -715,6 +738,9 @@ export function Website({ content: c }: { content: PublicContent }) {
         </div>
         <div className="footer-bottom">
           <span>© {new Date().getFullYear()} Umiya Florist</span>
+          <Link className="footer-privacy-link" href="/privacy">
+            Privacy Notice
+          </Link>
         </div>
       </footer>
       {occasionAlbum && (
@@ -732,7 +758,7 @@ export function Website({ content: c }: { content: PublicContent }) {
         </Modal>
       )}
       {inquiry && (
-        <Modal title="Flower inquiry" onClose={() => setInquiry('')} dismissOnBackdrop>
+        <Modal title="Flower Enquiry" onClose={() => setInquiry('')} dismissOnBackdrop>
           <span className="eyebrow">LET’S MAKE IT MEANINGFUL</span>
           <h2>
             {inquiry === 'Custom Bouquet' ? 'Your bouquet, your way.' : 'A beautiful beginning.'}
@@ -859,7 +885,7 @@ function InquiryForm({ type, compact = false }: { type: string; compact?: boolea
       });
       const json = await r
         .json()
-        .catch(() => ({ error: 'The server could not confirm your inquiry. Please retry.' }));
+        .catch(() => ({ error: 'The server could not confirm your enquiry. Please retry.' }));
       if (!r.ok) {
         const field = typeof json.field === 'string' ? form.elements.namedItem(json.field) : null;
         if (field instanceof HTMLElement) {
@@ -867,10 +893,10 @@ function InquiryForm({ type, compact = false }: { type: string; compact?: boolea
           field.setAttribute('aria-describedby', statusId);
           field.focus();
         }
-        throw new Error(json.error || 'Your inquiry could not be confirmed. Please retry.');
+        throw new Error(json.error || 'Your enquiry could not be confirmed. Please retry.');
       }
       if (json.received !== true)
-        throw new Error('Your inquiry could not be confirmed. Please retry.');
+        throw new Error('Your enquiry could not be confirmed. Please retry.');
       setSuccess(true);
       form.reset();
       setSummary({});
@@ -879,7 +905,7 @@ function InquiryForm({ type, compact = false }: { type: string; compact?: boolea
     } catch (e) {
       setStatus(
         e instanceof Error && ['TimeoutError', 'AbortError'].includes(e.name)
-          ? 'Your inquiry is taking longer than expected. Your details are kept here. Please retry to confirm it without creating a duplicate.'
+          ? 'Your enquiry is taking longer than expected. Your details are kept here. Please retry to confirm it without creating a duplicate.'
           : e instanceof TypeError
             ? 'Please check your connection and retry. Your details have been kept.'
             : e instanceof Error
@@ -933,7 +959,7 @@ function InquiryForm({ type, compact = false }: { type: string; compact?: boolea
     >
       <noscript>
         <p className="form-status">
-          Enable JavaScript to use this online inquiry form. You can still browse the website and
+          Enable JavaScript to use this online enquiry form. You can still browse the website and
           use the listed contact details.
         </p>
         <style>{'.inquiry-form > .button { display:none !important; }'}</style>
@@ -1119,7 +1145,7 @@ function InquiryForm({ type, compact = false }: { type: string; compact?: boolea
               .map(([k, v]) => `${k}: ${v}`)
               .join(' · ')}
           </p>
-          <small>A curated inquiry, to be confirmed by our florist.</small>
+          <small>A curated enquiry, to be confirmed by our florist.</small>
         </div>
       )}
       <div className="honeypot" aria-hidden="true">
@@ -1129,7 +1155,7 @@ function InquiryForm({ type, compact = false }: { type: string; compact?: boolea
         </label>
       </div>
       <button ref={submitButton} className="button" disabled={busy}>
-        {busy ? 'Sending…' : 'Send Your Inquiry'}
+        {busy ? 'Sending…' : 'Send Your Enquiry'}
         <ArrowUpRight size={18} />
       </button>
       {Object.entries(fieldErrors)

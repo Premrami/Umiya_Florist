@@ -15,7 +15,7 @@ test('contact marketing checkbox is removed and enquiries do not opt into market
   await page.goto('/?intro=0');
   const form = page.locator('#contact .inquiry-form');
   await expect(form.locator('.privacy-note')).toHaveCount(0);
-  await expect(page.locator('footer a[href="/privacy"]')).toHaveCount(0);
+  await expect(page.locator('footer a[href="/privacy"]')).toHaveText('Privacy Notice');
   for (let attempt = 0; attempt < 2; attempt++) {
     const checkbox = form.locator('input[name="marketing_consent"]');
     await expect(checkbox).toHaveCount(0);
@@ -24,8 +24,8 @@ test('contact marketing checkbox is removed and enquiries do not opt into market
     await form
       .getByLabel('What can we create for you?', { exact: true })
       .fill('Test only; do not contact or send a real message.');
-    await form.getByRole('button', { name: 'Send Your Inquiry', exact: true }).click();
-    const dialog = page.getByRole('dialog', { name: 'Inquiry sent', exact: true });
+    await form.getByRole('button', { name: 'Send Your Enquiry', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Enquiry Sent', exact: true });
     await expect(dialog).toBeVisible();
     expect(submissions.at(-1)?.marketing_consent).toBe(false);
     await dialog.getByRole('button', { name: 'Done', exact: true }).click();
@@ -158,7 +158,7 @@ test('floating Back to Top appears after scrolling, matches WhatsApp and avoids 
     }
   }
   await page.getByRole('button', { name: 'Plan Your Event', exact: true }).click();
-  await expect(page.getByRole('dialog', { name: 'Flower inquiry', exact: true })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Flower Enquiry', exact: true })).toBeVisible();
   await expect(back).toBeHidden();
   await expect(page.locator('.whatsapp-floating')).toBeHidden();
   expect(errors).toEqual([]);

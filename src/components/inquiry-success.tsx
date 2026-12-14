@@ -54,10 +54,10 @@ export function InquirySuccess({
       </span>
       <span className="inquiry-success-brand">UMIYA FLORIST</span>
       <h2 id={titleId} className="inquiry-success-title">
-        Inquiry sent
+        Enquiry Sent
       </h2>
       <p id={messageId} className="inquiry-success-message" role="status">
-        Thank you. Your inquiry has been received. We’ll be in touch.
+        Thank you. Your enquiry has been received. We&apos;ll be in touch.
       </p>
       <button
         ref={done}

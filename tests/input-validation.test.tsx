@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { FormInput } from '../src/components/form-input';
 import { inquirySchema } from '../src/lib/inquiry-validation';
+import { inquiryValidationMessage } from '../src/lib/inquiry-messages';
 import { phoneSchema } from '../src/lib/phone-validation';
 import { specs } from '../src/lib/modules';
 afterEach(cleanup);
@@ -157,5 +158,53 @@ describe('input validation', () => {
         public: { ...base.public, instagram: 'https://example.com' },
       }).success,
     ).toBe(true);
+  });
+});
+
+describe('customer-facing enquiry validation wording', () => {
+  it('formats schema failures clearly without changing which values are rejected', () => {
+    const cases = [
+      [{ name: '' }, 'Please enter your name using at least two characters.'],
+      [{ name: 'a'.repeat(101) }, 'Please keep your name to 100 characters or fewer.'],
+      [{ message: '' }, 'Please enter your message using at least five characters.'],
+      [{ email: 'not-an-email' }, 'Enter a valid email address, such as name@example.com.'],
+      [
+        { phone: 'abc' },
+        'Please enter a valid phone number with 10–15 digits and an optional +country code.',
+      ],
+      [{ guests: '1.5' }, 'Please enter a whole number of guests between 1 and 1,00,000.'],
+      [{ budget: '1.5' }, 'Please enter your budget in whole rupees, without decimals.'],
+      [{ budget: '1000000000001' }, 'Please enter a smaller budget in whole rupees.'],
+      [{ date: '2026-02-31' }, 'Please enter a valid date that is today or in the future.'],
+      [
+        { type: 'Event Decoration', venue: 'Example venue', date: '2099-12-31' },
+        'Please enter the event type.',
+      ],
+      [
+        {
+          type: 'Pooja Flower Subscription',
+          address: 'Example address',
+          flowers: 'Jasmine',
+          frequency: 'Custom',
+        },
+        'Please enter your custom delivery dates or schedule.',
+      ],
+    ] as const;
+    for (const [patch, expected] of cases) {
+      const result = inquirySchema.safeParse({ ...inquiry, ...patch });
+      expect(result.success).toBe(false);
+      if (!result.success) expect(inquiryValidationMessage(result.error.issues[0])).toBe(expected);
+    }
+  });
+  it('uses a safe enquiry fallback for internal fields rather than technical diagnostics', () => {
+    const result = inquirySchema.safeParse({ ...inquiry, idempotency_key: 'invalid' });
+    expect(result.success).toBe(false);
+    if (!result.success)
+      expect(inquiryValidationMessage(result.error.issues[0])).toBe(
+        'Please check your enquiry details and try again.',
+      );
+    expect(inquiryValidationMessage(undefined)).toBe(
+      'Please check your enquiry details and try again.',
+    );
   });
 });

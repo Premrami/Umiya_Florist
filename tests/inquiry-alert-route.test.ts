@@ -23,7 +23,7 @@ const payload = {
   message: 'Development inquiry fixture',
   marketing_consent: false,
 };
-const request = () =>
+const request = (patch: Record<string, unknown> = {}) =>
   new Request('http://127.0.0.1:3000/api/public/inquiries', {
     method: 'POST',
     headers: {
@@ -31,7 +31,7 @@ const request = () =>
       origin: 'http://127.0.0.1:3000',
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify(payload),
+    body: JSON.stringify({ ...payload, ...patch }),
   });
 beforeEach(() => {
   vi.clearAllMocks();
@@ -92,5 +92,43 @@ describe('saved inquiries and alert dispatch', () => {
         )
       ).status,
     ).toBe(200);
+  });
+});
+
+describe('public enquiry error copy preserves response and insertion behaviour', () => {
+  it('returns a field-specific 400 without inserting invalid details', async () => {
+    const response = await POST(request({ name: '' }));
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      field: 'name',
+      error: 'Please enter your name using at least two characters.',
+    });
+    expect(mocks.rpc).not.toHaveBeenCalled();
+    expect(mocks.callbacks).toHaveLength(0);
+  });
+  it('uses the approved temporary-unavailability copy while keeping 503 and no insertion', async () => {
+    vi.stubEnv('INQUIRY_RATE_LIMIT_SALT', '');
+    const response = await POST(request());
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({
+      error:
+        'Online enquiries are temporarily unavailable. Please contact us on WhatsApp or call +91 96241 34939.',
+    });
+    expect(mocks.rpc).not.toHaveBeenCalled();
+    expect(mocks.callbacks).toHaveLength(0);
+  });
+  it('keeps rate-limit and failed-save responses distinct and retains timing headers', async () => {
+    mocks.rpc.mockResolvedValueOnce({ data: null, error: { message: 'Too many inquiries' } });
+    const limited = await POST(request());
+    expect(limited.status).toBe(429);
+    expect((await limited.json()).error).toBe('Too many enquiries. Please try again later.');
+    expect(limited.headers.get('Server-Timing')).toMatch(/^inquiry_db;dur=/);
+    mocks.rpc.mockResolvedValueOnce({ data: null, error: { message: 'Save failed' } });
+    const failed = await POST(request());
+    expect(failed.status).toBe(503);
+    expect((await failed.json()).error).toBe(
+      'Your enquiry could not be confirmed. Please retry; your details have been kept.',
+    );
+    expect(mocks.callbacks).toHaveLength(0);
   });
 });

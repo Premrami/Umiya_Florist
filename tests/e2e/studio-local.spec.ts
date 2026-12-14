@@ -125,7 +125,7 @@ test('actual local enquiry RPC saves all details once and confirms idempotent re
     form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
   });
   await expect(form.getByRole('button', { name: /Sending/ })).toBeDisabled();
-  await expect(page.getByRole('dialog', { name: 'Inquiry sent', exact: true })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Enquiry Sent', exact: true })).toBeVisible();
   expect(requests).toBe(1);
   const before = Date.now();
   const retry = await request.post('/api/public/inquiries', {

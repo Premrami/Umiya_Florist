@@ -1713,7 +1713,7 @@ body {
     border-radius: 18px;
   }
   .website .mobile-nav[open]::before {
-    content: 'Explore Umiya';
+    content: 'Explore Umiya Florist';
     font: 400 23px/1.3 var(--font-display);
     margin-bottom: 16px;
   }

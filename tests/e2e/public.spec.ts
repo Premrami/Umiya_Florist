@@ -91,7 +91,7 @@ test('inquiry errors, retry, duplicate prevention and success without live submi
   });
   await page.goto('/?intro=0');
   await page.getByRole('button', { name: 'Plan Your Event', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: 'Flower inquiry', exact: true });
+  const dialog = page.getByRole('dialog', { name: 'Flower Enquiry', exact: true });
   await dialog.getByLabel('Your name').fill('Audit test');
   await dialog.getByLabel('Phone number').fill('+91abc9876543210');
   await expect(dialog.getByLabel('Phone number')).toHaveValue('+919876543210');
@@ -103,9 +103,9 @@ test('inquiry errors, retry, duplicate prevention and success without live submi
     .getByLabel('Tell us a little more')
     .fill('Test data only — do not send to a provider.');
   await expect(dialog.getByRole('checkbox')).toHaveCount(0);
-  await dialog.getByRole('button', { name: 'Send Your Inquiry' }).click();
+  await dialog.getByRole('button', { name: 'Send Your Enquiry' }).click();
   await expect(dialog.getByRole('status')).toContainText('Please check your phone number.');
-  await expect(page.getByRole('dialog', { name: 'Inquiry sent', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: 'Enquiry Sent', exact: true })).toHaveCount(0);
   await expect(dialog.getByLabel('Phone number')).toHaveAttribute('aria-invalid', 'true');
   await dialog.getByLabel('Phone number').fill('+919876543211');
   await expect(dialog.getByLabel('Phone number')).not.toHaveAttribute('aria-invalid', 'true');
@@ -113,7 +113,7 @@ test('inquiry errors, retry, duplicate prevention and success without live submi
     form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
   });
-  const confirmation = page.getByRole('dialog', { name: 'Inquiry sent', exact: true });
+  const confirmation = page.getByRole('dialog', { name: 'Enquiry Sent', exact: true });
   await expect(confirmation).toBeVisible();
   await expect(confirmation.getByRole('status')).toContainText('received');
   await expect(confirmation.getByRole('button', { name: 'Done', exact: true })).toBeFocused();
@@ -175,12 +175,14 @@ test('server-rendered content is readable without JavaScript', async ({ browser 
   await expect(page.locator('#contact .inquiry-form')).toHaveAttribute('method', 'post');
   await context.close();
 });
-test('branded 404 and privacy metadata', async ({ page }) => {
+test('branded 404 and restored privacy notice', async ({ page }) => {
   const r = await page.goto('/this-page-does-not-exist');
   expect(r?.status()).toBe(404);
   await expect(page.getByRole('heading', { level: 1 })).toContainText('out of place');
-  await page.goto('/privacy');
-  await expect(page).toHaveTitle('Privacy | Umiya Florist');
+  const notice = await page.goto('/privacy');
+  expect(notice?.status()).toBe(200);
+  await expect(page).toHaveTitle('Privacy Notice | Umiya Florist');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Privacy Notice');
 });
 
 test('full flower-to-logo sequence survives lazy loading', async ({ page }) => {
@@ -229,9 +231,9 @@ test('contact inquiry shows a responsive confirmation and Escape returns focus',
   await form
     .getByLabel('What can we create for you?', { exact: true })
     .fill('Test only; do not send a real message.');
-  const submit = form.getByRole('button', { name: 'Send Your Inquiry', exact: true });
+  const submit = form.getByRole('button', { name: 'Send Your Enquiry', exact: true });
   await submit.click();
-  const confirmation = page.getByRole('dialog', { name: 'Inquiry sent', exact: true });
+  const confirmation = page.getByRole('dialog', { name: 'Enquiry Sent', exact: true });
   await expect(confirmation).toBeVisible();
   await expect(confirmation.getByRole('status')).toContainText('received');
   expect(
@@ -269,7 +271,7 @@ test('occasion gallery opens beside inquiry action, browses its photos and resto
     await expect(dialog.getByRole('status')).toContainText('Photo 1 of');
     await dialog.getByRole('button', { name: 'Back to Gallery', exact: true }).click();
     await expect(first).toBeFocused();
-  } else await expect(dialog).toContainText('Photos for this occasion are being gathered');
+  } else await expect(dialog).toContainText('updating our portfolio for this occasion');
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   await expect(opener).toBeFocused();
@@ -298,7 +300,7 @@ for (const kind of ['daily', 'event'] as const) {
       })
       .click();
     const dialog = page.locator('.inquiry-dialog[open]');
-    const send = dialog.getByRole('button', { name: 'Send Your Inquiry', exact: true });
+    const send = dialog.getByRole('button', { name: 'Send Your Enquiry', exact: true });
     await send.click();
     expect(submissions).toHaveLength(0);
     await dialog.getByLabel('Your name', { exact: true }).fill('Audit fixture');
@@ -367,7 +369,7 @@ for (const kind of ['daily', 'event'] as const) {
     await expect(email).toHaveValue('first.last+event@example.co.in');
     expect(await email.evaluate((input: HTMLInputElement) => input.checkValidity())).toBe(true);
     await send.click();
-    await expect(page.getByRole('dialog', { name: 'Inquiry sent', exact: true })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Enquiry Sent', exact: true })).toBeVisible();
     expect(submissions).toHaveLength(1);
     expect(submissions[0]).toMatchObject({
       name: 'Audit fixture',
@@ -777,7 +779,7 @@ test('custom daily delivery asks for a schedule and includes it in the enquiry',
   await form.getByLabel('Tell us a little more').fill('Browser test only; do not contact.');
   await frequency.selectOption('Custom');
   await expect(schedule).toBeVisible();
-  await form.getByRole('button', { name: 'Send Your Inquiry', exact: true }).click();
+  await form.getByRole('button', { name: 'Send Your Enquiry', exact: true }).click();
   expect(submissions).toHaveLength(0);
   await expect(schedule).toBeFocused();
   await expect(schedule).toHaveAttribute('aria-invalid', 'true');
@@ -786,8 +788,8 @@ test('custom daily delivery asks for a schedule and includes it in the enquiry',
   await expect(form.getByRole('alert')).toHaveCount(0);
   await frequency.selectOption('Custom');
   await schedule.fill('12 and 19 December, then every Monday at 8 am');
-  await form.getByRole('button', { name: 'Send Your Inquiry', exact: true }).click();
-  await expect(page.getByRole('dialog', { name: 'Inquiry sent', exact: true })).toBeVisible();
+  await form.getByRole('button', { name: 'Send Your Enquiry', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Enquiry Sent', exact: true })).toBeVisible();
   expect(submissions).toHaveLength(1);
   expect(submissions[0]).toMatchObject({
     frequency: 'Custom',
@@ -850,8 +852,8 @@ test('real browser autofill preserves enquiry styling, values and submission', a
   await form.getByLabel('Delivery frequency', { exact: true }).selectOption('Daily');
   await form.getByLabel('Flower requirements').fill('Jasmine for daily delivery');
   await form.getByLabel('Tell us a little more').fill('Autofill test only; do not contact.');
-  await form.getByRole('button', { name: 'Send Your Inquiry', exact: true }).click();
-  await expect(page.getByRole('dialog', { name: 'Inquiry sent', exact: true })).toBeVisible();
+  await form.getByRole('button', { name: 'Send Your Enquiry', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Enquiry Sent', exact: true })).toBeVisible();
   expect(submissions).toHaveLength(1);
   expect(submissions[0]).toMatchObject({
     name: 'Autofill Test Customer',
@@ -868,7 +870,7 @@ for (const openerLabel of ['Plan Your Event', 'Enquire About Daily Flowers']) {
     await page.goto('/?intro=0');
     const opener = page.getByRole('button', { name: openerLabel, exact: true });
     await opener.click();
-    const dialog = page.getByRole('dialog', { name: 'Flower inquiry', exact: true });
+    const dialog = page.getByRole('dialog', { name: 'Flower Enquiry', exact: true });
     const name = dialog.getByLabel('Your name', { exact: true });
     await name.fill('Backdrop test customer');
     const rect = await dialog.boundingBox();
@@ -927,16 +929,16 @@ test('enquiry timeout and malformed acknowledgements preserve data and the retry
     let first = true;
     AbortSignal.timeout = (ms) => native(first ? ((first = false), 100) : ms);
   });
-  await form.getByRole('button', { name: 'Send Your Inquiry' }).click();
+  await form.getByRole('button', { name: 'Send Your Enquiry' }).click();
   await expect(form.getByRole('status')).toContainText('taking longer than expected');
   for (const expected of ['could not confirm', 'could not be confirmed']) {
     await expect(form.getByLabel('Your name')).toHaveValue('Local timeout fixture');
-    await form.getByRole('button', { name: 'Send Your Inquiry' }).click();
+    await form.getByRole('button', { name: 'Send Your Enquiry' }).click();
     await expect(form.getByRole('status')).toContainText(expected);
-    await expect(page.getByRole('dialog', { name: 'Inquiry sent', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('dialog', { name: 'Enquiry Sent', exact: true })).toHaveCount(0);
   }
-  await form.getByRole('button', { name: 'Send Your Inquiry' }).click();
-  await expect(page.getByRole('dialog', { name: 'Inquiry sent', exact: true })).toBeVisible();
+  await form.getByRole('button', { name: 'Send Your Enquiry' }).click();
+  await expect(page.getByRole('dialog', { name: 'Enquiry Sent', exact: true })).toBeVisible();
   expect(attempts).toHaveLength(4);
   expect(new Set(attempts.map((a) => a.idempotency_key)).size).toBe(1);
   expect(

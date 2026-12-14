@@ -94,7 +94,7 @@ test('mobile header uses WhatsApp while tablet and desktop retain Contact', asyn
 });
 
 test('one floating WhatsApp icon appears on public desktop pages only', async ({ page }, info) => {
-  for (const path of ['/?intro=0', '/privacy', '/login', '/admin']) {
+  for (const path of ['/?intro=0', '/this-page-does-not-exist', '/login', '/admin']) {
     await page.goto(path);
     await expect(page.locator('.mobile-contact-bar')).toHaveCount(0);
     const floating = page.locator('.whatsapp-floating');

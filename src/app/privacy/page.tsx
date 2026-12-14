@@ -1,63 +1,85 @@
 import Link from 'next/link';
-import { publicPageMetadata } from '@/lib/seo';
+import { Website } from '@/components/website';
 import { publicContent } from '@/lib/content';
-import { privacyNoticeReady } from '@/lib/business-details';
+import { publicPageMetadata } from '@/lib/seo';
+
 export const revalidate = 60;
 export const metadata = publicPageMetadata(
-  'Privacy | Umiya Florist',
-  'How Umiya Florist uses inquiry details, promotional consent and business records, and how to request access, correction or deletion.',
+  'Privacy Notice | Umiya Florist',
+  'How Umiya Florist collects, uses and stores personal information, and how to contact us about privacy.',
   '/privacy',
 );
-export default async function Page() {
-  const { settings } = await publicContent();
-  const ready = privacyNoticeReady(settings);
+
+export default async function PrivacyPage() {
+  const content = await publicContent();
   return (
-    <main className="error-page privacy-page">
-      <Link href="/">← Umiya Florist</Link>
-      <h1 style={{ marginTop: 40 }}>Your privacy matters.</h1>
-      <p>
-        We use the information you provide to respond to inquiries, arrange services, and maintain
-        necessary business and billing records. Promotional messages require your optional consent.
-        You can ask the studio to withdraw that consent or request access, correction, or deletion
-        of your information, subject to required record retention.
-      </p>
-      <p>
-        Our service providers may include Supabase for secure data and authentication and Razorpay
-        for payments. Staff access is restricted according to their role. Invoice links expire and
-        can be revoked.
-      </p>
-      <p>
-        When phone inquiry alerts are enabled, Twilio processes the inquiry details to deliver the
-        admin’s SMS or WhatsApp notification. Email delivery may use Resend when configured. We do
-        not include inquiry contents in optional website performance measurements.
-      </p>
-      {settings.privacy_retention && (
-        <section>
-          <h2>How long we keep information</h2>
-          <p>{settings.privacy_retention}</p>
-        </section>
-      )}
-      {settings.privacy_contact_email && (
-        <section>
-          <h2>Contact the studio about privacy</h2>
+    <Website content={content}>
+      <article className="privacy-notice-copy" aria-labelledby="privacy-title">
+        <Link className="privacy-home-link" href="/">
+          Back to Home
+        </Link>
+        <h1 id="privacy-title">Privacy Notice</h1>
+        <p>
+          At Umiya Florist, we respect your privacy and handle your personal information
+          responsibly.
+        </p>
+        <section aria-labelledby="privacy-information">
+          <h2 id="privacy-information">Information We Collect</h2>
           <p>
-            <a href={'mailto:' + settings.privacy_contact_email}>
-              {settings.privacy_contact_email}
-            </a>
+            When you submit an enquiry, we may collect your name, contact number, email address,
+            event details and service preferences.
           </p>
         </section>
-      )}
-      {ready ? (
-        <p>
-          Reviewed by the studio on{' '}
-          <time dateTime={settings.privacy_reviewed_on}>{settings.privacy_reviewed_on}</time>.
-        </p>
-      ) : (
-        <p>
-          This notice is a launch draft. The owner must add verified contact details, retention
-          wording, and a reviewed date in Studio Settings before treating it as a finished policy.
-        </p>
-      )}
-    </main>
+        <section aria-labelledby="privacy-use">
+          <h2 id="privacy-use">How We Use Your Information</h2>
+          <p>
+            We use your information to respond to enquiries, provide quotations, manage bookings and
+            deliver our services.
+          </p>
+        </section>
+        <section aria-labelledby="privacy-storage">
+          <h2 id="privacy-storage">Data Storage and Third-Party Services</h2>
+          <p>
+            Our website uses hosting, database and communication service providers to operate its
+            services. Netlify hosts the website, and Supabase provides database, file storage and
+            staff authentication services.
+          </p>
+          <p>
+            Where configured and enabled, we may use Razorpay to process payments, Resend to send
+            invoice emails, and Twilio to send SMS or WhatsApp enquiry notifications to our team.
+          </p>
+          <p>
+            When you contact us through WhatsApp, your interaction is also subject to{' '}
+            <a
+              href="https://www.whatsapp.com/legal/privacy-policy"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              WhatsApp&apos;s privacy policy
+            </a>
+            .
+          </p>
+        </section>
+        <section aria-labelledby="privacy-retention">
+          <h2 id="privacy-retention">Data Retention</h2>
+          <p>
+            We retain personal information only for as long as reasonably necessary to respond to
+            enquiries, manage bookings and maintain required business records.
+          </p>
+        </section>
+        <section aria-labelledby="privacy-contact">
+          <h2 id="privacy-contact">Contact Us</h2>
+          <p>
+            For privacy-related questions or requests concerning your personal information, contact
+            us:
+          </p>
+          <p>
+            Email: <a href="mailto:umiyaflorist@gmail.com">umiyaflorist@gmail.com</a>
+            <br />
+            Phone: <a href="tel:+919624134939">+91 96241 34939</a>
+          </p>
+        </section>
+      </article>
+    </Website>
   );
 }

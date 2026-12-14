@@ -52,7 +52,7 @@ it('opens photos, wraps navigation and returns to the thumbnail gallery', () => 
 });
 it('shows an honest empty gallery and disables navigation for a single photo', () => {
   const view = render(<OccasionGallery occasion="Birthdays" photos={[]} />);
-  expect(screen.getByText(/Photos for this occasion are being gathered/)).toBeTruthy();
+  expect(screen.getByText(/updating our portfolio for this occasion/)).toBeTruthy();
   view.unmount();
   render(<OccasionGallery occasion="Weddings" photos={['/images/hero.jpg']} />);
   fireEvent.click(screen.getByRole('button', { name: 'Open weddings photo 1' }));

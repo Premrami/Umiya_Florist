@@ -476,7 +476,7 @@ body {
     color: var(--brand-wine);
   }
   .mobile-nav[open]::before {
-    content: 'Explore Umiya';
+    content: 'Explore Umiya Florist';
     grid-column: 1 / -1;
     margin-bottom: 12px;
     font: 24px/1.2 var(--font-display);

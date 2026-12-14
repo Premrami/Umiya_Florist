@@ -2,6 +2,7 @@ import { limitedText } from '@/lib/limited-body';
 import { sameOrigin } from '@/lib/origin';
 import { z } from 'zod';
 import { inquirySchema } from '@/lib/inquiry-validation';
+import { inquiryValidationMessage, INQUIRY_UNAVAILABLE_MESSAGE } from '@/lib/inquiry-messages';
 import { isIP } from 'node:net';
 import { createHash } from 'node:crypto';
 import { service } from '@/lib/supabase/server';
@@ -10,9 +11,15 @@ import { dispatchInquiryAlerts } from '@/lib/inquiry-alerts';
 export const maxDuration = 60;
 export async function POST(request: Request) {
   if (!sameOrigin(request))
-    return Response.json({ error: 'Invalid request origin' }, { status: 403 });
+    return Response.json(
+      { error: 'We couldn’t verify this request. Please refresh the page and try again.' },
+      { status: 403 },
+    );
   if (Number(request.headers.get('content-length') ?? 0) > 12000)
-    return Response.json({ error: 'Inquiry too large' }, { status: 413 });
+    return Response.json(
+      { error: 'Your enquiry is too long. Please shorten it and try again.' },
+      { status: 413 },
+    );
   try {
     const raw = await limitedText(request, 12000);
     if (raw.length > 12000) throw new Error('size');
@@ -46,8 +53,8 @@ export async function POST(request: Request) {
       return Response.json(
         {
           error: error?.message.includes('Too many')
-            ? 'Too many inquiries. Please try again later.'
-            : 'Your inquiry could not be confirmed. Please retry; your details have been kept.',
+            ? 'Too many enquiries. Please try again later.'
+            : 'Your enquiry could not be confirmed. Please retry; your details have been kept.',
         },
         { status: error?.message.includes('Too many') ? 429 : 503, headers: timing },
       );
@@ -63,23 +70,16 @@ export async function POST(request: Request) {
     return Response.json({ received: true }, { status: 201, headers: timing });
   } catch (error) {
     if (error instanceof Error && error.message === 'BODY_TOO_LARGE')
-      return Response.json({ error: 'Inquiry too large' }, { status: 413 });
+      return Response.json(
+        { error: 'Your enquiry is too long. Please shorten it and try again.' },
+        { status: 413 },
+      );
     if (error instanceof z.ZodError) {
       const issue = error.issues[0];
       const field = String(issue?.path[0] ?? '');
-      const labels: Record<string, string> = {
-        name: 'your name',
-        phone: 'your phone number',
-        email: 'your email address',
-        message: 'your message',
-        guests: 'the guest count',
-        budget: 'your budget',
-        date: 'the preferred date',
-        custom_schedule: 'your custom delivery schedule',
-      };
       return Response.json(
         {
-          error: `Please check ${labels[field] || field || 'the inquiry details'}. ${issue?.message ?? ''}`,
+          error: inquiryValidationMessage(issue),
           field,
         },
         { status: 400 },
@@ -87,7 +87,7 @@ export async function POST(request: Request) {
     }
     if (error instanceof SyntaxError)
       return Response.json(
-        { error: 'The inquiry could not be read. Please try again.' },
+        { error: 'The enquiry could not be read. Please try again.' },
         { status: 400 },
       );
     return Response.json(
@@ -95,8 +95,8 @@ export async function POST(request: Request) {
         error:
           error instanceof Error &&
           (error.message === 'configuration' || error.message.includes('configured'))
-            ? 'Inquiry service is not configured yet. Please try again once the studio has connected its backend.'
-            : 'Your inquiry could not be confirmed. Your details are kept here. Please retry.',
+            ? INQUIRY_UNAVAILABLE_MESSAGE
+            : 'Your enquiry could not be confirmed. Your details are kept here. Please retry.',
       },
       { status: 503 },
     );

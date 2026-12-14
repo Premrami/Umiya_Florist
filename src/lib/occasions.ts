@@ -21,7 +21,7 @@ export const decorationServiceDescriptions: Record<
     'Timeless floral arrangements and elegant wedding settings, crafted for your most memorable day.',
   Engagements:
     'Romantic floral backdrops and elegant details to celebrate the beginning of forever.',
-  Birthdays: 'Vibrant decorations and personalized themes that make every birthday truly special.',
+  Birthdays: 'Vibrant decorations and personalised themes that make every birthday truly special.',
   Anniversaries: 'Elegant floral settings that celebrate your journey of love and togetherness.',
   'Corporate Events':
     'Sophisticated floral arrangements that elevate professional gatherings and corporate celebrations.',

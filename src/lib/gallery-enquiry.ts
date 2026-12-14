@@ -25,7 +25,7 @@ export function publicGalleryPhotoUrl(source: string): string | undefined {
 export function galleryEnquiry(occasion: string, source: string, title: string) {
   const reference = publicGalleryPhotoUrl(source);
   if (!reference) return;
-  const text = `Hi Umiya Florist,\n\nI'm interested in this ${occasion} design. Could you please share the pricing and further details?\n\nSelected design: ${title}\n\nReference: ${reference}`;
+  const text = `Hi Umiya Florist,\n\nI'm interested in this design from your ${occasion} gallery. Could you please share the pricing and further details?\n\nSelected design: ${title}\n\nReference: ${reference}`;
   return {
     reference,
     text,

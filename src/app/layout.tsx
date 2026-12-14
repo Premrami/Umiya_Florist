@@ -11,6 +11,7 @@ import './luxury-theme.css';
 import './studio-theme.css';
 import './public-responsive.css';
 import './gallery.css';
+import './privacy-notice.css';
 const displayFont = localFont({
   src: [
     {

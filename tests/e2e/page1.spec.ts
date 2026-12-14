@@ -106,7 +106,7 @@ test('Restored typography fits requested viewports and preserves card artwork', 
   await expect(
     page.getByRole('link', { name: 'Explore Our Occasions', exact: true }),
   ).toBeAttached();
-  await expect(page.getByRole('button', { name: 'Send Your Inquiry', exact: true })).toBeAttached();
+  await expect(page.getByRole('button', { name: 'Send Your Enquiry', exact: true })).toBeAttached();
   await expect(
     page.getByRole('link', { name: 'View Wedding Gallery', exact: true }),
   ).toBeAttached();

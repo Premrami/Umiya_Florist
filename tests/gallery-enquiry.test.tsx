@@ -44,7 +44,7 @@ it('uses the exact selected public photograph and caption across every category'
     expect(screen.queryByRole('group', { name: 'Gallery actions' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: `Open ${occasion.toLowerCase()} photo 1` }));
     expect(message()).toBe(
-      `Hi Umiya Florist,\n\nI'm interested in this ${occasion} design. Could you please share the pricing and further details?\n\nSelected design: ${descriptions[0]}\n\nReference: ${photos[0]}`,
+      `Hi Umiya Florist,\n\nI'm interested in this design from your ${occasion} gallery. Could you please share the pricing and further details?\n\nSelected design: ${descriptions[0]}\n\nReference: ${photos[0]}`,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Next occasion photo' }));
     expect(message()).toContain(`Selected design: ${descriptions[1]}\n\nReference: ${photos[1]}`);

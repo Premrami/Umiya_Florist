@@ -177,7 +177,7 @@ export function OccasionGallery({
             <p className="gallery-introduction">
               {photos.length
                 ? 'A closer look at the details. Select a photo to explore.'
-                : 'Photos for this occasion are being gathered. Tell us about your plans and we’ll help you create a setting that feels like you.'}
+                : "We're updating our portfolio for this occasion. To discuss your event, use the enquiry option on the decoration card."}
             </p>
             <div ref={grid} className="occasion-gallery-grid">
               {photos.map((src, index) => (
