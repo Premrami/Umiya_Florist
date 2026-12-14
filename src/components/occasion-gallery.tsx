@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
-import { trackAnalytics } from '@/lib/analytics';
+import { subscribeAnalyticsReady, trackGalleryView, trackAnalytics } from '@/lib/analytics';
 import { GalleryPhotoEnquiry } from './gallery-photo-enquiry';
 import { GalleryPhoto } from './gallery-photo';
 import { clampZoom, swipeDirection } from '@/lib/gallery-photo-details';
@@ -20,7 +20,7 @@ export function OccasionGallery({
   altTexts?: string[];
 }) {
   const viewed = useRef<string | null>(null);
-  const opened = useRef(false);
+  const opened = useRef<string | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
   const [view, setView] = useState({ scale: 1, pan: origin });
   const current = useRef(view);
@@ -41,10 +41,9 @@ export function OccasionGallery({
     pinched: false,
   });
   useEffect(() => {
-    if (!opened.current) {
-      trackAnalytics('gallery_view', { decoration_category: occasion });
-      opened.current = true;
-    }
+    return subscribeAnalyticsReady(() => {
+      if (opened.current !== occasion && trackGalleryView(occasion)) opened.current = occasion;
+    });
   }, [occasion]);
   useEffect(() => {
     const key = selected === null ? null : `${occasion}:${selected}`;

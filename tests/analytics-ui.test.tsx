@@ -20,6 +20,10 @@ vi.mock('../src/lib/analytics', async (importOriginal) => {
   return {
     ...actual,
     trackAnalytics: mocks.event,
+    trackGalleryView: (category: string) => {
+      mocks.event('gallery_view', { decoration_category: category });
+      return true;
+    },
     trackConfirmedEnquiry: mocks.lead,
     setAnalyticsRuntime: vi.fn(),
     AnalyticsRuntime: class {

@@ -95,7 +95,7 @@ export interface AnalyticsAdapter {
   readConsent: () => string | null;
   saveConsent: (value: AnalyticsConsent) => void;
   command: Command;
-  load: (id: string, failed: () => void) => void;
+  load: (id: string, failed: () => void, ready: () => void) => void;
   stop: (id: string) => void;
   enable: (id: string) => void;
   clearCookies: () => void;
@@ -105,6 +105,7 @@ export class AnalyticsRuntime {
   private consent: AnalyticsConsent | null = null;
   private started = false;
   private configured = false;
+  private sdkReady = false;
   private paused = false;
   private lastPage = '';
   // Keys are held locally in memory only, NEVER included in an analytics command.
@@ -198,10 +199,18 @@ export class AnalyticsRuntime {
         });
         this.configured = true;
         this.adapter.enable(id);
-        this.adapter.load(id, () => {
-          this.adapter.stop(id);
-          this.configured = false;
-        });
+        this.adapter.load(
+          id,
+          () => {
+            this.adapter.stop(id);
+            this.configured = false;
+            this.sdkReady = false;
+          },
+          () => {
+            this.sdkReady = true;
+            notifyAnalyticsReady();
+          },
+        );
       } else if (this.paused) {
         this.adapter.enable(id);
         this.adapter.command('consent', 'update', { ...denied, analytics_storage: 'granted' });
@@ -211,6 +220,7 @@ export class AnalyticsRuntime {
       this.adapter.command('set', page);
       this.adapter.command('event', 'page_view', { ...page, send_to: id });
       this.lastPage = page.page_location;
+      notifyAnalyticsReady();
     } catch {
       /* Script blocking, browser restrictions and tag failures are non-fatal. */
     }
@@ -235,6 +245,14 @@ export class AnalyticsRuntime {
       return false;
     }
   }
+  galleryView(category: string) {
+    if (
+      !this.sdkReady ||
+      !analyticsCategories.includes(category as (typeof analyticsCategories)[number])
+    )
+      return false;
+    return this.event('gallery_view', { decoration_category: category });
+  }
   lead(key: string, type: string) {
     if (!key || this.leads.has(key)) return;
     // Record even without consent: accepting later must not replay a past enquiry.
@@ -243,8 +261,30 @@ export class AnalyticsRuntime {
   }
 }
 let active: AnalyticsRuntime | undefined;
+// Only mounted/current views subscribe. This is not a queue of pre-consent events.
+const readinessListeners = new Set<() => void>();
+function notifyAnalyticsReady() {
+  for (const listener of readinessListeners) {
+    try {
+      listener();
+    } catch {
+      /* Analytics must never affect the gallery. */
+    }
+  }
+}
+export function subscribeAnalyticsReady(listener: () => void) {
+  readinessListeners.add(listener);
+  listener();
+  return () => {
+    readinessListeners.delete(listener);
+  };
+}
+export function trackGalleryView(category: string) {
+  return active?.galleryView(category) ?? false;
+}
 export function setAnalyticsRuntime(runtime: AnalyticsRuntime | undefined) {
   active = runtime;
+  notifyAnalyticsReady();
 }
 export function trackAnalytics(name: AnalyticsEvent, parameters: Record<string, unknown> = {}) {
   active?.event(name, parameters);
@@ -272,7 +312,7 @@ export function browserAnalyticsAdapter(): AnalyticsAdapter {
     enable: (id) => {
       globals['ga-disable-' + id] = false;
     },
-    load: (id, failed) => {
+    load: (id, failed, ready) => {
       if (document.getElementById('umiya-ga4')) return;
       globals.gtag = command;
       script = document.createElement('script');
@@ -281,6 +321,7 @@ export function browserAnalyticsAdapter(): AnalyticsAdapter {
       script.referrerPolicy = 'no-referrer';
       script.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(id);
       script.onerror = failed;
+      script.onload = ready;
       document.head.appendChild(script);
     },
     stop: (id) => {

@@ -101,3 +101,9 @@ Initial homepage page views fell from 2 to 1. On desktop and at 390px, the seque
 Complete query strings and batched POST bodies (including 444-byte and 546-byte batches) were inspected. Only decoration category, button location and enquiry type appeared as custom fields; synthetic captions, email values, private IDs, enquiry keys and sensitive URLs were absent. Standard GA anonymous client/session identifiers, technical fields and automatic user engagement remain normal SDK behaviour.
 
 Lint, TypeScript, all 280 tests (38 files), production build and diff whitespace checks passed. Only the runtime, its regression tests and this documentation changed. Production ingestion remains a post-deployment verification task requiring release approval; no commit, push, deployment or Google configuration change was performed.
+
+## Current gallery readiness
+
+A mounted gallery subscribes to Analytics readiness. It records `gallery_view` once only after consent, production/public-route eligibility and the single SDK loader's successful load callback. This handles direct gallery URLs and galleries already open when consent is granted. The subscription is removed on close; it never retains historical views for later replay. Photo navigation does not create another gallery impression, while closing and reopening creates a new current view. Strict Mode effect reattachment retains the recorded-view ref. Parameters remain limited to the allowlisted category and sanitised page fields; photograph URLs and captions are never included.
+
+`tests/gallery-analytics-readiness.test.tsx` exercises the real gallery component and runtime together using a controlled SDK adapter (no Google collection requests), including delayed runtime registration, acceptance, delayed/failed SDK loads, close/reopen, photo navigation, all nine categories, private routes and localhost. Production collection must be verified only after deployment approval.
