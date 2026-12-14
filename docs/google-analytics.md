@@ -25,6 +25,7 @@ Official references:
 
 - Only `https://www.umiyaflorist.com/` and `/privacy` are eligible. All other hosts/routes, including admin, login, auth, invoices, API routes and unknown paths, are excluded by an explicit allowlist. A production Netlify build is required in addition to the hostname check.
 - Before a choice or after Decline: **no Google tag loads, no Analytics commands/requests are sent**. This is Basic Consent Mode, not cookieless pre-consent measurement.
+- Startup page views are disabled globally with `send_page_view: false` before SDK loading and again on the destination `config` command. Only the runtime sends manual page views; repeated effects and gallery query/hash changes do not create additional page views.
 - Accept queues denied defaults first, then grants `analytics_storage` only and loads one asynchronous direct `gtag.js` tag. Advertising storage, user data and personalisation stay denied. Google Signals and ad personalisation signals are disabled.
 - The consent preference (`accepted`/`declined`) uses localStorage key `umiya-analytics-consent-v1`. When storage is unavailable, the choice works in memory and must be made again on a later page load.
 - Cookie Preferences appears only in the existing public footer. Accept and Decline have identical sizing, contrast and keyboard access. The banner waits for the intro to close to preserve the intro focus trap and artwork. It stays clear of the mobile navigation.
@@ -90,3 +91,13 @@ Lint, TypeScript, all 278 regression tests and the production-mode build passed.
 The production-build preview is `http://127.0.0.1:3245/privacy`. Open Cookie Preferences in its footer to review the banner again. Desktop 1440px and mobile 390px/320px layouts were checked, including equal Accept/Decline controls, clearance above the mobile dock, saved preferences and zero Google scripts after acceptance on localhost. The fresh production preview had no browser console or hydration errors; an older development server had stale markup during iterative editing and was not used for final verification.
 
 No Google SDK requests or test events were sent to the live property. No production enquiries or database writes were made. Production ingestion, GA dashboard configuration and real SDK network payloads remain to be verified after explicit release approval. The automated Google-command payloads and enquiry responses are mocked.
+
+## Startup duplicate correction — local verification
+
+The runtime now queues global `send_page_view: false` before loading the SDK, while retaining destination-level suppression and manual page-view deduplication. A comparison used the unchanged and corrected runtimes with the same unmodified published Version 2 Google SDK. Collection APIs were intercepted into a loopback-only sink, with CSP blocking external collection; no diagnostic events were sent to the live property. Diagnostic cookies used local settings, and an injected URL adapter exercised production/public and private route guards without relaxing the application hostname checks.
+
+Initial homepage page views fell from 2 to 1. On desktop and at 390px, the sequence initial homepage → privacy → back → forward → refresh produced exactly five page views. Repeated effects and gallery query changes added no views. Gallery, photo and WhatsApp actions each produced one expected custom event. Mocked successful enquiry plus retry produced one lead; failed/unconfirmed responses produced none. Consent rejection/withdrawal and admin/login/auth/API exclusions passed.
+
+Complete query strings and batched POST bodies (including 444-byte and 546-byte batches) were inspected. Only decoration category, button location and enquiry type appeared as custom fields; synthetic captions, email values, private IDs, enquiry keys and sensitive URLs were absent. Standard GA anonymous client/session identifiers, technical fields and automatic user engagement remain normal SDK behaviour.
+
+Lint, TypeScript, all 280 tests (38 files), production build and diff whitespace checks passed. Only the runtime, its regression tests and this documentation changed. Production ingestion remains a post-deployment verification task requiring release approval; no commit, push, deployment or Google configuration change was performed.

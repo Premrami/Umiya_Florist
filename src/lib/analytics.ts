@@ -172,6 +172,8 @@ export class AnalyticsRuntime {
         this.adapter.command('consent', 'default', denied);
         this.adapter.command('set', {
           ...page,
+          // Suppress SDK startup views as well as configuration-triggered views.
+          send_page_view: false,
           allow_google_signals: false,
           allow_ad_personalization_signals: false,
           ads_data_redaction: true,

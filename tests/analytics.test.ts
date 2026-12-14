@@ -88,6 +88,52 @@ describe('basic consent and production boundaries', () => {
     expect(adapter.load).toHaveBeenCalledTimes(1);
     expect(events().filter((c) => c[1] === 'page_view')).toHaveLength(1);
   });
+  it('queues global and configuration page-view suppression before loading the SDK', () => {
+    const { runtime, adapter, events } = setup();
+    runtime.page();
+    expect(adapter.command).not.toHaveBeenCalled();
+    runtime.choose('accepted');
+    const command = vi.mocked(adapter.command);
+    const globalIndex = command.mock.calls.findIndex(
+      (call) => call[0] === 'set' && typeof call[1] === 'object',
+    );
+    const configIndex = command.mock.calls.findIndex((call) => call[0] === 'config');
+    expect(command.mock.calls[globalIndex][1]).toEqual(
+      expect.objectContaining({ send_page_view: false }),
+    );
+    expect(command.mock.calls[configIndex][2]).toEqual(
+      expect.objectContaining({ send_page_view: false }),
+    );
+    expect(command.mock.invocationCallOrder[globalIndex]).toBeLessThan(
+      command.mock.invocationCallOrder[configIndex],
+    );
+    expect(command.mock.invocationCallOrder[configIndex]).toBeLessThan(
+      vi.mocked(adapter.load).mock.invocationCallOrder[0],
+    );
+    runtime.page();
+    runtime.choose('accepted');
+    expect(adapter.load).toHaveBeenCalledTimes(1);
+    expect(events().filter((call) => call[1] === 'page_view')).toHaveLength(1);
+  });
+  it('counts back and forward public visits once while ignoring repeated effects and gallery URLs', () => {
+    const { runtime, navigate, events } = setup();
+    runtime.choose('accepted');
+    for (const path of ['/privacy', '/', '/privacy']) {
+      navigate('https://www.umiyaflorist.com' + path);
+      runtime.page();
+      navigate('https://www.umiyaflorist.com' + path + '?gallery=Weddings#photo-2');
+    }
+    expect(
+      events()
+        .filter((call) => call[1] === 'page_view')
+        .map((call) => (call[2] as { page_location: string }).page_location),
+    ).toEqual([
+      'https://www.umiyaflorist.com/',
+      'https://www.umiyaflorist.com/privacy',
+      'https://www.umiyaflorist.com/',
+      'https://www.umiyaflorist.com/privacy',
+    ]);
+  });
   it('restores accepted consent, but ignores invalid persisted values', () => {
     for (const saved of ['accepted', 'declined', 'true', 'malformed']) {
       const { runtime, adapter } = setup({ saved });
