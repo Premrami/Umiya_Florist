@@ -66,6 +66,15 @@ export async function POST(request: Request) {
         } catch {
           console.error('Inquiry alert dispatch needs attention. Check the admin alert panel.');
         }
+        // Keep the existing SMS path independent; email failures cannot change the saved response.
+        if (process.env.ENQUIRY_EMAIL_ENABLED === 'true') {
+          try {
+            const { dispatchEnquiryEmail } = await import('@/lib/enquiry-email-dispatch');
+            await dispatchEnquiryEmail(inquiryId, new URL(request.url).origin);
+          } catch {
+            console.error('Enquiry email dispatch needs attention. Review email queue and provider logs.');
+          }
+        }
       });
     return Response.json({ received: true }, { status: 201, headers: timing });
   } catch (error) {
