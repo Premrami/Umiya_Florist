@@ -58,4 +58,51 @@ describe('enquiry email provider (mocked only)', () => {
     expect((await sendEnquiryEmail(id, 'wedding', env, origin, request)).status).toBe('uncertain');
     expect(request).toHaveBeenCalledTimes(4);
   });
+
+  it('reports safe diagnostic details without exposing private data', async () => {
+    const request = vi.fn<typeof fetch>().mockRejectedValue(
+      Object.assign(new TypeError('PRIVATE_TEST_VALUE'), {
+        cause: { code: 'ENOTFOUND' },
+      }),
+    );
+
+    const result = await sendEnquiryEmail(
+      id, 'wedding', env, origin, request,
+    );
+
+    expect(result.status).toBe('uncertain');
+    expect(result.last_error).toContain('request; TypeError; ENOTFOUND');
+    expect(result.last_error).not.toContain('PRIVATE_TEST_VALUE');
+    expect(request).toHaveBeenCalledTimes(1);
+  });
+
+  it('redacts unrecognised error names and codes', async () => {
+    const request = vi.fn<typeof fetch>().mockRejectedValue(
+      Object.assign(new Error('PRIVATE_MESSAGE'), {
+        name: 'PRIVATE_NAME',
+        cause: { code: 'PRIVATE_CODE' },
+      }),
+    );
+
+    const result = await sendEnquiryEmail(
+      id, 'wedding', env, origin, request,
+    );
+
+    expect(result.status).toBe('uncertain');
+    expect(result.last_error).toContain('request; Other; UNKNOWN');
+    expect(result.last_error).not.toContain('PRIVATE_');
+  });
+
+  it('distinguishes response parsing failures', async () => {
+    const request = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response('invalid-json', { status: 200 }),
+    );
+
+    const result = await sendEnquiryEmail(
+      id, 'wedding', env, origin, request,
+    );
+
+    expect(result.status).toBe('uncertain');
+    expect(result.last_error).toContain('response-json; SyntaxError');
+  });
 });

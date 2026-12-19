@@ -52,6 +52,7 @@ export async function sendEnquiryEmail(
       !to || !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(to) || !uuid.test(inquiryId)) {
     return { status: 'not_configured', last_error: 'Email alert configuration is incomplete or invalid.' };
   }
+  let stage = 'request';
   try {
     const response = await request('https://api.resend.com/emails', {
       method: 'POST', redirect: 'error', signal: AbortSignal.timeout(10000),
@@ -63,13 +64,44 @@ export async function sendEnquiryEmail(
       return { status: response.status >= 500 || response.status === 408 || response.status === 409 ? 'uncertain' : 'failed',
         last_error: `Resend HTTP ${response.status}. Review provider logs before retrying.` };
     }
+    stage = 'response-json';
     const result: unknown = await response.json();
     const id = result && typeof result === 'object' && 'id' in result ? result.id : undefined;
     if (typeof id !== 'string' || !uuid.test(id)) {
       return { status: 'uncertain', last_error: 'Provider acceptance could not be confirmed.' };
     }
     return { status: 'provider_accepted', provider_id: id, last_error: null };
-  } catch {
-    return { status: 'uncertain', last_error: 'Provider result unconfirmed. Review provider logs before retrying.' };
+  } catch (error) {
+    const rawName = error instanceof Error ? error.name : '';
+    const errorType = [
+      'TimeoutError', 'AbortError', 'TypeError',
+      'SyntaxError', 'Error',
+    ].includes(rawName) ? rawName : 'Other';
+
+    const cause = error instanceof Error && 'cause' in error
+      ? error.cause : undefined;
+
+    const getCode = (value: unknown) =>
+      value !== null && typeof value === 'object' && 'code' in value
+        ? value.code : undefined;
+
+    const rawCode = getCode(cause) ?? getCode(error);
+    const code = typeof rawCode === 'string' && [
+      'ENOTFOUND', 'EAI_AGAIN', 'ECONNRESET',
+      'ECONNREFUSED', 'ETIMEDOUT',
+      'UND_ERR_CONNECT_TIMEOUT', 'UND_ERR_SOCKET',
+      'UND_ERR_HEADERS_TIMEOUT', 'UND_ERR_BODY_TIMEOUT',
+      'UND_ERR_ABORTED', 'UND_ERR_INVALID_ARG',
+      'ERR_INVALID_CHAR', 'ERR_INVALID_ARG_TYPE',
+      'ERR_HTTP_INVALID_HEADER_VALUE',
+      'CERT_HAS_EXPIRED',
+      'UNABLE_TO_VERIFY_LEAF_SIGNATURE',
+      'ERR_TLS_CERT_ALTNAME_INVALID',
+    ].includes(rawCode) ? rawCode : 'UNKNOWN';
+
+    return {
+      status: 'uncertain',
+      last_error: `Provider result unconfirmed (${stage}; ${errorType}; ${code}). Review provider logs before retrying.`,
+    };
   }
 }
