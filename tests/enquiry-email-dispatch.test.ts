@@ -1,10 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { rpc, service } = vi.hoisted(() => {
+const { rpc, service, fetchMock } = vi.hoisted(() => {
   const rpc = vi.fn();
-  return { rpc, service: vi.fn(() => ({ rpc })) };
+  return { rpc, service: vi.fn(() => ({ rpc })), fetchMock: vi.fn<typeof fetch>() };
 });
 vi.mock('server-only', () => ({}));
+vi.mock('../src/lib/enquiry-email-transport', () => ({ resendHttpsRequest: fetchMock }));
 vi.mock('../src/lib/supabase/server', () => ({ service }));
 import { dispatchEnquiryEmail } from '../src/lib/enquiry-email-dispatch';
 
@@ -20,15 +21,12 @@ const env = {
   ENQUIRY_EMAIL_TO: 'staff@example.test',
 };
 const claimed = { data: [{ inquiry_id: id, attempt_id: attempt, event_type: 'wedding' }], error: null };
-const fetchMock = vi.fn<typeof fetch>();
 
 beforeEach(() => {
   rpc.mockReset();
   service.mockClear();
   fetchMock.mockReset();
-  vi.stubGlobal('fetch', fetchMock);
 });
-afterEach(() => vi.unstubAllGlobals());
 
 describe('enquiry email dispatcher (mocked database and provider)', () => {
   it('does not touch the database or provider when disabled or outside production', async () => {

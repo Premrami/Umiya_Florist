@@ -1,4 +1,5 @@
 import 'server-only';
+import { resendHttpsRequest } from './enquiry-email-transport';
 
 const origin = 'https://www.umiyaflorist.com';
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -40,7 +41,7 @@ export function enquiryEmailContent(inquiryId: string, eventType: unknown) {
 // Call only after a durable outbox claim for this enquiry. Never automatically retry.
 export async function sendEnquiryEmail(
   inquiryId: string, eventType: unknown, env: Env, requestOrigin: string,
-  request: typeof fetch = fetch,
+  request: typeof fetch = resendHttpsRequest,
 ): Promise<EnquiryEmailResult> {
   if (env.ENQUIRY_EMAIL_ENABLED !== 'true' || !enquiryEmailRuntimeAllowed(env, requestOrigin)) {
     return { status: 'disabled', last_error: 'Email alerts are disabled or runtime is not approved.' };
@@ -91,7 +92,8 @@ export async function sendEnquiryEmail(
       'ECONNREFUSED', 'ETIMEDOUT',
       'UND_ERR_CONNECT_TIMEOUT', 'UND_ERR_SOCKET',
       'UND_ERR_HEADERS_TIMEOUT', 'UND_ERR_BODY_TIMEOUT',
-      'UND_ERR_ABORTED', 'UND_ERR_INVALID_ARG',
+      'UND_ERR_ABORTED', 'UND_ERR_INVALID_ARG', 'ABORT_ERR',
+      'RESEND_REDIRECT', 'RESEND_RESPONSE_TOO_LARGE',
       'ERR_INVALID_CHAR', 'ERR_INVALID_ARG_TYPE',
       'ERR_HTTP_INVALID_HEADER_VALUE',
       'CERT_HAS_EXPIRED',
