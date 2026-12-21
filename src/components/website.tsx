@@ -1,5 +1,7 @@
 'use client';
 import Image from 'next/image';
+import { TestimonialCards } from './testimonial-cards';
+import { publishedTestimonials } from '@/lib/testimonials';
 import { CookiePreferencesButton } from './analytics-consent';
 import { trackAnalytics, trackConfirmedEnquiry } from '@/lib/analytics';
 import { DecorationCard } from './decoration-card';
@@ -188,13 +190,8 @@ export function Website({
 }) {
   const secondaryPage = children !== undefined;
   const homeHref = (id: string) => `${secondaryPage ? '/' : ''}#${id}`;
-  const testimonials = c.testimonials.filter(
-    (review) =>
-      review.quote?.trim() &&
-      review.display_name?.trim() &&
-      (review.status === undefined || review.status === 'published'),
-  );
-  const nav = navigationItems.filter(([, id]) => id !== 'testimonials' || testimonials.length > 0);
+  const testimonials = publishedTestimonials(c.testimonials);
+  const nav = navigationItems;
   const contactInstagram =
     c.settings.instagram?.trim() || 'https://www.instagram.com/_umiyaflorist/';
   const entranceReady = useContext(EntranceReadyContext);
@@ -616,17 +613,43 @@ export function Website({
                 ))}
               </DetailJourney>
             </section>
-            {testimonials.length > 0 && (
-              <section id="testimonials" className="testimonials section-pad">
-                <div className="eyebrow">WORDS WE TREASURE</div>
-                <h2>Kind words from our customers.</h2>
-                {testimonials.map((t) => (
-                  <blockquote key={t.id}>
-                    “{t.quote}”<cite>{t.display_name}</cite>
-                  </blockquote>
-                ))}
-              </section>
-            )}
+            <section
+              id="testimonials"
+              className="testimonials section-pad"
+              aria-labelledby="reviews-heading"
+              data-google-place-id="ChIJMa4uAKGDXjkRO22v_3vpe6E"
+            >
+              <div className="eyebrow">WORDS WE TREASURE</div>
+              <h2 id="reviews-heading">
+                {testimonials.length > 0
+                  ? 'Kind words from our customers.'
+                  : 'Discover our Google reviews.'}
+              </h2>
+              <p className="google-reviews-copy">
+                Read customer experiences on Google, or share your experience with Umiya Florist.
+              </p>
+              <TestimonialCards reviews={testimonials} />
+              <div className="google-reviews-actions">
+                <a
+                  className="button"
+                  href="https://www.google.com/maps?cid=11636150781021744443"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Read Reviews on Google (opens in a new tab)"
+                >
+                  Read Reviews on Google <ArrowUpRight size={18} aria-hidden="true" />
+                </a>
+                <a
+                  className="text-link"
+                  href="https://g.page/r/CTttr_976XuhEBM/review"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Write a Review on Google (opens in a new tab)"
+                >
+                  Write a Review <ArrowUpRight size={18} aria-hidden="true" />
+                </a>
+              </div>
+            </section>
             {c.social.length > 0 && (
               <section className="social section-pad">
                 <div className="eyebrow">A LITTLE MORE FROM OUR STUDIO</div>

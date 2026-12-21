@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { googleReviewUrl } from './testimonials';
 import { phoneSchema, optionalPhoneSchema } from './phone-validation';
 const text = z.string().trim().min(1).max(500),
   notes = z.string().max(5000).optional(),
@@ -532,19 +533,80 @@ specs.testimonials = {
   table: 'testimonials',
   title: 'Testimonials',
   permission: 'content',
-  schema: z.object({
-    display_name: text,
-    quote: text,
-    permission_confirmed: z.coerce.boolean(),
-    status: publication,
-  }),
+  schema: z
+    .object({
+      display_name: text,
+      quote: text,
+      rating: z.preprocess(
+        (v) => (v === '' || v == null ? null : v),
+        z.coerce.number().int().min(1).max(5).nullable(),
+      ),
+      review_date: z
+        .union([date, z.literal(''), z.null()])
+        .optional()
+        .transform((v) => v || null),
+      review_source: z.enum(['manual', 'google']).default('manual'),
+      source_url: z
+        .string()
+        .trim()
+        .max(2000)
+        .nullable()
+        .optional()
+        .transform((v) => (v ? (googleReviewUrl(v) ?? v) : null)),
+      sort_order: z.coerce.number().int().min(0).max(1000000).default(0),
+      permission_confirmed: z.boolean(),
+      status: publication,
+    })
+    .superRefine((value, ctx) => {
+      if (value.status === 'published' && !value.permission_confirmed)
+        ctx.addIssue({
+          code: 'custom',
+          path: ['permission_confirmed'],
+          message: 'Confirm publication permission before publishing.',
+        });
+      if (value.review_source === 'google' && !googleReviewUrl(value.source_url))
+        ctx.addIssue({
+          code: 'custom',
+          path: ['source_url'],
+          message: 'Add the public Google Maps review or profile link for a Google-sourced review.',
+        });
+      if (value.source_url && !googleReviewUrl(value.source_url))
+        ctx.addIssue({
+          code: 'custom',
+          path: ['source_url'],
+          message: 'Use a public HTTPS Google Maps or g.page review link.',
+        });
+    }),
   fields: [
     f('display_name', 'Approved customer display name'),
     f('quote', 'Verified customer words', 'textarea'),
+    {
+      ...f('rating', 'Star rating (optional; customer-provided only)', 'number', false),
+      min: 1,
+      max: 5,
+      step: 1,
+    },
+    f('review_date', 'Review date (optional; actual date only)', 'date', false),
+    f('review_source', 'Review source', 'select', true, ['manual', 'google']),
+    f('source_url', 'Public Google review link (required for Google source)', 'url', false),
+    {
+      ...f('sort_order', 'Display order (lowest first)', 'number', false),
+      min: 0,
+      max: 1000000,
+      step: 1,
+    },
     f('permission_confirmed', 'Permission confirmed', 'checkbox'),
     f('status', 'Publishing', 'select', true, ['draft', 'published', 'archived']),
   ],
-  columns: ['display_name', 'quote', 'status'],
+  columns: [
+    'display_name',
+    'rating',
+    'review_date',
+    'review_source',
+    'sort_order',
+    'permission_confirmed',
+    'status',
+  ],
 };
 specs.social = {
   table: 'social_posts',

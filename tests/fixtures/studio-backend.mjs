@@ -139,13 +139,24 @@ createServer(async (req, res) => {
   if (path === '/rest/v1/rpc/claim_inquiry_notifications') return send(200, []);
   if (path === '/rest/v1/site_settings' && req.headers.apikey === 'local-service-fixture')
     return send(200, { private: {} });
+  // Testimonials use the in-memory fixture, never production data or the proposed migration.
+  if (path === '/rest/v1/testimonials' && req.method === 'GET' && !authorized(req)) {
+    const rows = (records.get('testimonials') ?? []).filter(
+      (row) => row.status === 'published' && row.permission_confirmed === true,
+    );
+    return send(200, rows);
+  }
   if (
     path.startsWith('/rest/v1/public_') ||
-    (/\/(catalog_items|portfolio_projects|testimonials|services|social_posts|faqs)$/.test(path) &&
+    (/\/(catalog_items|portfolio_projects|services|social_posts|faqs)$/.test(path) &&
       !req.headers.authorization?.includes('.'))
   )
     return send(200, []);
-  if (!authorized(req)) return send(401, { message: 'Sign in required' });
+  const testimonialDelete =
+    path === '/rest/v1/testimonials' &&
+    req.method === 'DELETE' &&
+    req.headers.apikey === 'local-service-fixture';
+  if (!authorized(req) && !testimonialDelete) return send(401, { message: 'Sign in required' });
   if (path === '/rest/v1/profiles')
     return send(200, { id: user.id, role: 'owner', display_name: 'Local Fixture' });
   if (path === '/rest/v1/rpc/studio_overview')
@@ -160,6 +171,15 @@ createServer(async (req, res) => {
   const table = path.split('/').at(-1);
   const rows = records.get(table) ?? [];
   const id = url.searchParams.get('id')?.replace(/^eq\./, '');
+  if (req.method === 'DELETE' && table === 'testimonials') {
+    const row = rows.find((r) => r.id === id);
+    if (!row) return send(404, {});
+    records.set(
+      table,
+      rows.filter((r) => r.id !== id),
+    );
+    return send(200, { id: row.id });
+  }
   if (req.method === 'POST') {
     const row = { ...input, id: randomUUID(), created_at: new Date().toISOString() };
     records.set(table, [...rows, row]);

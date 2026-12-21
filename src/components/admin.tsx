@@ -1154,8 +1154,17 @@ export function Admin({ module, profile }: { module: string; profile: Row }) {
         <FormDialog
           title={edit.id ? 'Edit ' + title : 'Add ' + title}
           fields={spec.fields}
+          description={
+            module === 'testimonials'
+              ? 'Publish only genuine customer words with explicit publication permission. Manual means collected directly. Google means entered manually from a genuine review with permission and a public source link; no reviews are imported. Leave rating or date blank when unknown. Display order: lowest first.'
+              : undefined
+          }
           preserveEmptyNested={module === 'settings'}
-          initial={edit}
+          initial={
+            module === 'testimonials'
+              ? { review_source: 'manual', sort_order: 0, status: 'draft', ...edit }
+              : edit
+          }
           customers={customers}
           onClose={() => setEdit(null)}
           onSave={async (values) => {
@@ -1380,6 +1389,7 @@ function Dialog({
   );
 }
 function FormDialog({
+  description,
   title,
   fields,
   initial,
@@ -1389,6 +1399,7 @@ function FormDialog({
   preserveEmptyNested = false,
 }: {
   title: string;
+  description?: string;
   fields: Field[];
   preserveEmptyNested?: boolean;
   initial: Row;
@@ -1471,6 +1482,7 @@ function FormDialog({
           field.removeAttribute('aria-describedby');
         }}
       >
+        {description && <p className="admin-form-guidance">{description}</p>}
         {fields.map((f) => {
           const val = f.key.split('.').reduce<any>((v, k) => v?.[k], initial) ?? '';
           if (f.type === 'image')

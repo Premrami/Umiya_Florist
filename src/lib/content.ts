@@ -1,3 +1,4 @@
+import { publishedTestimonials } from './testimonials';
 import { configured } from './supabase/server';
 import { createClient } from '@supabase/supabase-js';
 import { PUBLIC_CONTENT_MAX_AGE, PUBLIC_CONTENT_TAG } from './public-cache';
@@ -41,7 +42,7 @@ export async function publicContent({ fresh = false } = {}): Promise<PublicConte
     db.from('public_site_sections').select('*'),
     db.from('public_site_settings').select('*'),
     db.from('portfolio_projects').select('*').eq('status', 'published'),
-    db.from('testimonials').select('*').eq('status', 'published'),
+    db.from('testimonials').select('*').eq('status', 'published').eq('permission_confirmed', true),
     db.from('services').select('*').eq('status', 'published').order('created_at').order('id'),
     db.from('social_posts').select('*').eq('status', 'published'),
     db.from('faqs').select('*').eq('status', 'published'),
@@ -54,7 +55,7 @@ export async function publicContent({ fresh = false } = {}): Promise<PublicConte
     sections: Object.fromEntries((s.data ?? []).map((x) => [x.key, x.published])),
     settings: b.data?.[0]?.public ?? {},
     portfolio: p.data ?? [],
-    testimonials: t.data ?? [],
+    testimonials: publishedTestimonials(t.data ?? []),
     services: v.data ?? [],
     social: social.data ?? [],
     faqs: faqs.data ?? [],

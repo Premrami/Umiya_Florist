@@ -16,11 +16,19 @@ const content: PublicContent = {
 };
 
 describe('public testimonials and business contact details', () => {
-  it('omits the empty testimonial section and every corresponding navigation link', () => {
+  it('keeps Google review links visible without manual testimonials', () => {
     const html = renderToStaticMarkup(<Website content={content} />);
-    expect(html).not.toContain('id="testimonials"');
-    expect(html).not.toContain('href="#testimonials"');
+    expect(html).toContain('id="testimonials"');
+    expect(html).toContain('href="#testimonials"');
     expect(html).not.toContain('Customer reflections appear here after approval.');
+    expect(html).toContain('data-google-place-id="ChIJMa4uAKGDXjkRO22v_3vpe6E"');
+    expect(html).toContain('href="https://www.google.com/maps?cid=11636150781021744443"');
+    expect(html).toContain('href="https://g.page/r/CTttr_976XuhEBM/review"');
+    expect(html).toContain('Read Reviews on Google');
+    expect(html).toContain('Write a Review');
+    const reviews = html.split('id="testimonials"')[1].split('</section>')[0];
+    expect(reviews).not.toContain('<blockquote');
+    expect(reviews.match(/rel="noopener noreferrer"/g)).toHaveLength(2);
   });
   it('renders an approved testimonial and its navigation links when published content arrives', () => {
     // Test fixture only: no testimonial is written to the website or database.
@@ -34,6 +42,7 @@ describe('public testimonials and business contact details', () => {
               display_name: 'Test reviewer',
               quote: 'Test-only published review fixture.',
               status: 'published',
+              permission_confirmed: true,
             },
           ],
         }}
@@ -70,8 +79,8 @@ describe('public testimonials and business contact details', () => {
         }}
       />,
     );
-    expect(html).not.toContain('id="testimonials"');
-    expect(html).not.toContain('href="#testimonials"');
+    expect(html).toContain('id="testimonials"');
+    expect(html).toContain('href="#testimonials"');
     expect(html).not.toContain('Unpublished test fixture.');
   });
   it('keeps contact details in the footer and only WhatsApp in the Contact section', () => {

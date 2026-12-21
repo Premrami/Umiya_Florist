@@ -1,3 +1,4 @@
+import type { Testimonial } from './testimonials';
 export const photos = {
   hero: '/images/hero.jpg',
   about: '/images/about-event-table-high-res.webp',
@@ -68,7 +69,7 @@ export type PublicContent = {
   sections: Record<string, Record<string, string>>;
   settings: Record<string, string>;
   portfolio: Record<string, string>[];
-  testimonials: Record<string, string>[];
+  testimonials: Testimonial[];
   services: Record<string, string>[];
   social: Record<string, string>[];
   faqs: Record<string, string>[];
