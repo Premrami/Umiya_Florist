@@ -77,7 +77,8 @@ describe('responsive accessible testimonial cards', () => {
       />,
     );
     expect(screen.getByRole('img', { name: '4 out of 5 stars' })).toBeTruthy();
-    expect(screen.getByText('Google review · shared with permission')).toBeTruthy();
+    expect(screen.queryByText(/shared with permission/i)).toBeNull();
+    expect(document.querySelector('.testimonial-source')).toBeNull();
     expect(screen.getByText('15 December 2026').getAttribute('datetime')).toBe('2026-12-15');
     expect(screen.getByRole('link', { name: /View on Google/ }).getAttribute('rel')).toBe(
       'noopener noreferrer nofollow',

@@ -46,11 +46,9 @@ export function TestimonialCards({ reviews }: { reviews: Testimonial[] }) {
               key={review.id}
               aria-label={'Testimonial from ' + review.display_name}
             >
-              <p className="testimonial-source">
-                {source
-                  ? 'Google review · shared with permission'
-                  : 'Customer testimonial · collected directly'}
-              </p>
+              {!source && (
+                <p className="testimonial-source">Customer testimonial · collected directly</p>
+              )}
               {rating != null && (
                 <div
                   className="testimonial-rating"
