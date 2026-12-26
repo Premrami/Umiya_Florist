@@ -1156,7 +1156,7 @@ export function Admin({ module, profile }: { module: string; profile: Row }) {
           fields={spec.fields}
           description={
             module === 'testimonials'
-              ? 'Publish only genuine customer words with explicit publication permission. Manual means collected directly. Google means entered manually from a genuine review with permission and a public source link; no reviews are imported. Leave rating or date blank when unknown. Display order: lowest first.'
+              ? 'Publish only genuine customer words with explicit publication permission. Manual means collected directly. Google means entered manually from a genuine review with permission and a public source link; no reviews are imported. Open any Google sharing link first and confirm it leads to the correct Umiya Florist review or profile. Leave rating or date blank when unknown. Display order: lowest first.'
               : undefined
           }
           preserveEmptyNested={module === 'settings'}

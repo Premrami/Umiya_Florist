@@ -56,6 +56,50 @@ describe('testimonial publication and genuine metadata', () => {
     'https://evil.test/',
     'http://www.google.com/maps/x',
   ])('rejects unsafe source: %s', (value) => expect(googleReviewUrl(value)).toBeNull());
+  it.each([
+    ['https://share.google/TestToken_123', 'https://share.google/TestToken_123'],
+    [
+      'https://maps.app.goo.gl/TestToken-123?g_st=ic#fragment',
+      'https://maps.app.goo.gl/TestToken-123',
+    ],
+    ['https://share.google/TestToken_123/', 'https://share.google/TestToken_123'],
+    ['https://g.page/r/TestToken/review', 'https://g.page/r/TestToken/review'],
+    [
+      'https://maps.google.com/maps?q=Umiya+Florist',
+      'https://maps.google.com/maps?q=Umiya+Florist',
+    ],
+  ])('normalizes supported Google reference %s', (value, expected) => {
+    expect(googleReviewUrl(value)).toBe(expected);
+    expect(
+      specs.testimonials.schema.parse({ ...base, review_source: 'google', source_url: value })
+        .source_url,
+    ).toBe(expected);
+    expect(
+      publishedTestimonials([{ ...base, review_source: 'google', source_url: expected }]),
+    ).toHaveLength(1);
+  });
+  it.each([
+    'http://share.google/TestToken',
+    'https://share.google.evil.test/TestToken',
+    'https://maps.app.goo.gl.evil.test/TestToken',
+    'https://evil.test/share.google/TestToken',
+    'https://share.google@evil.test/TestToken',
+    'https://user:password@share.google/TestToken',
+    'https://maps.app.goo.gl:8443/TestToken',
+    'https://share.google/',
+    'https://maps.app.goo.gl/',
+    'https://share.google/TestToken/extra',
+    'https://maps.app.goo.gl/Test%2FToken',
+  ])('rejects invalid Google sharing reference %s', (value) => {
+    expect(googleReviewUrl(value)).toBeNull();
+    expect(
+      specs.testimonials.schema.safeParse({ ...base, review_source: 'google', source_url: value })
+        .success,
+    ).toBe(false);
+    expect(
+      publishedTestimonials([{ ...base, review_source: 'google', source_url: value }]),
+    ).toHaveLength(0);
+  });
   it('formats only valid dates in British English without manufacturing one', () => {
     expect(testimonialDate('2026-12-15')).toBe('15 December 2026');
     expect(testimonialDate('2026-02-30')).toBeNull();

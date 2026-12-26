@@ -18,6 +18,11 @@ export function googleReviewUrl(value: unknown): string | null {
   try {
     const url = new URL(value);
     if (url.protocol !== 'https:' || url.username || url.password || url.port) return null;
+    // Google sharing URLs use one opaque token. Drop tracking parameters and fragments.
+    if (url.hostname === 'share.google' || url.hostname === 'maps.app.goo.gl') {
+      if (!/^\/[A-Za-z0-9_-]+\/?$/.test(url.pathname)) return null;
+      return url.origin + url.pathname.replace(/\/$/, '');
+    }
     if (
       ((url.hostname === 'www.google.com' || url.hostname === 'google.com') &&
         /^\/maps(?:\/|$)/.test(url.pathname)) ||

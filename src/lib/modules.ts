@@ -568,13 +568,15 @@ specs.testimonials = {
         ctx.addIssue({
           code: 'custom',
           path: ['source_url'],
-          message: 'Add the public Google Maps review or profile link for a Google-sourced review.',
+          message:
+            'Add a public Google Maps review, profile or Google sharing link for a Google-sourced review.',
         });
       if (value.source_url && !googleReviewUrl(value.source_url))
         ctx.addIssue({
           code: 'custom',
           path: ['source_url'],
-          message: 'Use a public HTTPS Google Maps or g.page review link.',
+          message:
+            'Use a public HTTPS Google Maps, g.page, share.google or maps.app.goo.gl review link.',
         });
     }),
   fields: [

@@ -83,6 +83,18 @@ describe('responsive accessible testimonial cards', () => {
       'noopener noreferrer nofollow',
     );
   });
+  it.each(['https://share.google/TestToken', 'https://maps.app.goo.gl/TestToken'])(
+    'links Google sharing references safely: %s',
+    (source_url) => {
+      render(
+        <TestimonialCards reviews={[{ ...reviews[0], review_source: 'google', source_url }]} />,
+      );
+      const link = screen.getByRole('link', { name: /View on Google/ });
+      expect(link.getAttribute('href')).toBe(source_url);
+      expect(link.getAttribute('target')).toBe('_blank');
+      expect(link.getAttribute('rel')).toBe('noopener noreferrer nofollow');
+    },
+  );
   it('updates the visible page after removal without leaving an empty carousel', () => {
     const { rerender } = render(<TestimonialCards reviews={reviews} />);
     fireEvent.click(screen.getByRole('button', { name: 'Next testimonials' }));
