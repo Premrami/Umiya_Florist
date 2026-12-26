@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ArrowLeft, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
 import { subscribeAnalyticsReady, trackGalleryView, trackAnalytics } from '@/lib/analytics';
 import { GalleryPhotoEnquiry } from './gallery-photo-enquiry';
@@ -23,9 +23,18 @@ export function OccasionGallery({
   const opened = useRef<string | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
   const [view, setView] = useState({ scale: 1, pan: origin });
+  const [photoRatios, setPhotoRatios] = useState<Record<string, number>>({});
+  const rememberDimensions = (src: string, width: number, height: number) => {
+    const ratio = width / height;
+    if (!Number.isFinite(ratio) || ratio <= 0) return;
+    setPhotoRatios((previous) =>
+      previous[src] === ratio ? previous : { ...previous, [src]: ratio },
+    );
+  };
   const current = useRef(view);
   const backButton = useRef<HTMLButtonElement>(null);
   const grid = useRef<HTMLDivElement>(null);
+  const strip = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const lastSelected = useRef<number | null>(null);
   const viewerOpen = useRef(false);
@@ -90,6 +99,16 @@ export function OccasionGallery({
         [lastSelected.current]?.focus({ preventScroll: true });
       viewerOpen.current = false;
     }
+  }, [selected]);
+  useEffect(() => {
+    const rail = strip.current;
+    const active = rail?.querySelector<HTMLButtonElement>('[aria-current="true"]');
+    if (!rail || !active) return;
+    // Scroll the thumbnail strip only, never jump the dialog down to the selected photo.
+    const bounds = rail.getBoundingClientRect();
+    const thumbnail = active.getBoundingClientRect();
+    if (thumbnail.left < bounds.left) rail.scrollLeft += thumbnail.left - bounds.left - 4;
+    else if (thumbnail.right > bounds.right) rail.scrollLeft += thumbnail.right - bounds.right + 4;
   }, [selected]);
   useEffect(() => {
     const element = stage.current;
@@ -203,166 +222,207 @@ export function OccasionGallery({
                   thumbnail
                   label={`Open ${occasion.toLowerCase()} photo ${index + 1}`}
                   onOpen={() => select(index)}
+                  onDimensions={(width, height) => rememberDimensions(src, width, height)}
                 />
               ))}
             </div>
           </>
         ) : (
-          <>
-            <p className="gallery-gesture-hint">
-              Swipe to browse. Pinch or double-tap to zoom. Drag to explore a zoomed photo.
-            </p>
-            <div
-              ref={stage}
-              className="occasion-gallery-full gallery-gesture-stage"
-              aria-label="Photograph viewer"
-              onDoubleClick={() => {
-                if (lastPointerType.current !== 'touch') applyView(view.scale === 1 ? 2 : 1);
-              }}
-              onPointerDown={(event) => {
-                if ((event.target as Element).closest('button')) return;
-                lastPointerType.current = event.pointerType;
-                pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
-                event.currentTarget.setPointerCapture?.(event.pointerId);
-                if (pointers.current.size === 1)
-                  gesture.current = {
-                    start: { x: event.clientX, y: event.clientY },
-                    pan: current.current.pan,
-                    scale: current.current.scale,
-                    distance: 0,
-                    center: origin,
-                    pinched: false,
-                  };
-                else if (pointers.current.size === 2) {
-                  const pinch = measurePinch();
-                  gesture.current = {
-                    ...gesture.current,
-                    pan: current.current.pan,
-                    scale: current.current.scale,
-                    ...pinch,
-                    pinched: true,
-                  };
-                }
-              }}
-              onPointerMove={(event) => {
-                if (!pointers.current.has(event.pointerId)) return;
-                pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
-                const g = gesture.current;
-                if (pointers.current.size === 2 && g.distance > 0) {
-                  const pinch = measurePinch(),
-                    next = clampZoom((g.scale * pinch.distance) / g.distance),
-                    ratio = next / g.scale,
-                    rect = event.currentTarget.getBoundingClientRect();
-                  applyView(next, {
-                    x:
-                      g.pan.x * ratio +
-                      pinch.center.x -
-                      rect.left -
-                      rect.width / 2 -
-                      (g.center.x - rect.left - rect.width / 2) * ratio,
-                    y:
-                      g.pan.y * ratio +
-                      pinch.center.y -
-                      rect.top -
-                      rect.height / 2 -
-                      (g.center.y - rect.top - rect.height / 2) * ratio,
-                  });
-                } else if (g.scale > 1)
-                  applyView(g.scale, {
-                    x: g.pan.x + event.clientX - g.start.x,
-                    y: g.pan.y + event.clientY - g.start.y,
-                  });
-              }}
-              onPointerUp={(event) => {
-                if (!pointers.current.has(event.pointerId)) return;
-                const g = gesture.current;
-                pointers.current.delete(event.pointerId);
-                if (pointers.current.size === 0) {
-                  const direction = swipeDirection(
-                    event.clientX - g.start.x,
-                    event.clientY - g.start.y,
-                    g.scale,
-                    g.pinched,
-                  );
-                  if (direction) move(direction);
-                  else if (
-                    event.pointerType === 'touch' &&
-                    !g.pinched &&
-                    Math.hypot(event.clientX - g.start.x, event.clientY - g.start.y) < 8
-                  ) {
-                    const now = Date.now(),
-                      previous = lastTap.current;
-                    if (
-                      now - previous.time < 320 &&
-                      Math.hypot(previous.x - event.clientX, previous.y - event.clientY) < 24
-                    ) {
-                      applyView(current.current.scale === 1 ? 2 : 1);
-                      lastTap.current = { time: 0, x: 0, y: 0 };
-                    } else lastTap.current = { time: now, x: event.clientX, y: event.clientY };
-                  }
-                } else {
-                  const point = [...pointers.current.values()][0];
-                  gesture.current = {
-                    ...g,
-                    start: point,
-                    pan: current.current.pan,
-                    scale: current.current.scale,
-                    pinched: true,
-                  };
-                }
-              }}
-              onPointerCancel={() => pointers.current.clear()}
-            >
-              <GalleryPhoto
+          <div
+            className="gallery-viewer-layout"
+            style={{ '--gallery-photo-ratio': photoRatios[photos[selected]] || 1 } as CSSProperties}
+          >
+            <div className="gallery-viewer-enquiry">
+              <h3 className="gallery-enquiry-title">Plan your {occasion.toLowerCase()}</h3>
+              <GalleryPhotoEnquiry
                 key={photos[selected]}
-                src={photos[selected]}
-                alt={altTexts[selected] || `${occasion} decoration photograph ${selected + 1}`}
-                transform={{
-                  transform: `translate(${view.pan.x}px, ${view.pan.y}px) scale(${view.scale})`,
-                }}
+                occasion={occasion}
+                source={photos[selected]}
+                title={
+                  descriptions[selected]?.trim() ||
+                  altTexts[selected]?.trim() ||
+                  `${occasion} design ${selected + 1}`
+                }
               />
             </div>
-            {descriptions[selected] && (
-              <p className="occasion-photo-description">{descriptions[selected]}</p>
-            )}
-          </>
+            <div className="gallery-viewer-photo">
+              <div
+                ref={stage}
+                className="occasion-gallery-full gallery-gesture-stage"
+                aria-label="Photograph viewer"
+                data-zoomed={view.scale > 1}
+                onDoubleClick={() => {
+                  if (lastPointerType.current !== 'touch') applyView(view.scale === 1 ? 2 : 1);
+                }}
+                onPointerDown={(event) => {
+                  if ((event.target as Element).closest('button')) return;
+                  lastPointerType.current = event.pointerType;
+                  pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+                  event.currentTarget.setPointerCapture?.(event.pointerId);
+                  if (pointers.current.size === 1)
+                    gesture.current = {
+                      start: { x: event.clientX, y: event.clientY },
+                      pan: current.current.pan,
+                      scale: current.current.scale,
+                      distance: 0,
+                      center: origin,
+                      pinched: false,
+                    };
+                  else if (pointers.current.size === 2) {
+                    const pinch = measurePinch();
+                    gesture.current = {
+                      ...gesture.current,
+                      pan: current.current.pan,
+                      scale: current.current.scale,
+                      ...pinch,
+                      pinched: true,
+                    };
+                  }
+                }}
+                onPointerMove={(event) => {
+                  if (!pointers.current.has(event.pointerId)) return;
+                  pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+                  const g = gesture.current;
+                  if (pointers.current.size === 2 && g.distance > 0) {
+                    const pinch = measurePinch(),
+                      next = clampZoom((g.scale * pinch.distance) / g.distance),
+                      ratio = next / g.scale,
+                      rect = event.currentTarget.getBoundingClientRect();
+                    applyView(next, {
+                      x:
+                        g.pan.x * ratio +
+                        pinch.center.x -
+                        rect.left -
+                        rect.width / 2 -
+                        (g.center.x - rect.left - rect.width / 2) * ratio,
+                      y:
+                        g.pan.y * ratio +
+                        pinch.center.y -
+                        rect.top -
+                        rect.height / 2 -
+                        (g.center.y - rect.top - rect.height / 2) * ratio,
+                    });
+                  } else if (g.scale > 1)
+                    applyView(g.scale, {
+                      x: g.pan.x + event.clientX - g.start.x,
+                      y: g.pan.y + event.clientY - g.start.y,
+                    });
+                }}
+                onPointerUp={(event) => {
+                  if (!pointers.current.has(event.pointerId)) return;
+                  const g = gesture.current;
+                  pointers.current.delete(event.pointerId);
+                  if (pointers.current.size === 0) {
+                    const direction = swipeDirection(
+                      event.clientX - g.start.x,
+                      event.clientY - g.start.y,
+                      g.scale,
+                      g.pinched,
+                    );
+                    if (direction) move(direction);
+                    else if (
+                      event.pointerType === 'touch' &&
+                      !g.pinched &&
+                      Math.hypot(event.clientX - g.start.x, event.clientY - g.start.y) < 8
+                    ) {
+                      const now = Date.now(),
+                        previous = lastTap.current;
+                      if (
+                        now - previous.time < 320 &&
+                        Math.hypot(previous.x - event.clientX, previous.y - event.clientY) < 24
+                      ) {
+                        applyView(current.current.scale === 1 ? 2 : 1);
+                        lastTap.current = { time: 0, x: 0, y: 0 };
+                      } else lastTap.current = { time: now, x: event.clientX, y: event.clientY };
+                    }
+                  } else {
+                    const point = [...pointers.current.values()][0];
+                    gesture.current = {
+                      ...g,
+                      start: point,
+                      pan: current.current.pan,
+                      scale: current.current.scale,
+                      pinched: true,
+                    };
+                  }
+                }}
+                onPointerCancel={() => pointers.current.clear()}
+              >
+                <GalleryPhoto
+                  key={photos[selected]}
+                  src={photos[selected]}
+                  alt={altTexts[selected] || `${occasion} decoration photograph ${selected + 1}`}
+                  onDimensions={(width, height) =>
+                    rememberDimensions(photos[selected], width, height)
+                  }
+                  transform={{
+                    transform: `translate(${view.pan.x}px, ${view.pan.y}px) scale(${view.scale})`,
+                  }}
+                />
+              </div>
+              <p className="gallery-gesture-hint">
+                Swipe to browse. Pinch or double-tap to zoom. Drag to explore a zoomed photo.
+              </p>
+            </div>
+            <div className="gallery-viewer-details">
+              <div className="gallery-photo-copy">
+                <h3 className="gallery-photo-title">
+                  {altTexts[selected]?.trim() || `${occasion} design ${selected + 1}`}
+                </h3>
+                {descriptions[selected]?.trim() &&
+                  descriptions[selected].trim() !== altTexts[selected]?.trim() && (
+                    <p className="occasion-photo-description">{descriptions[selected]}</p>
+                  )}
+              </div>
+              <div className="gallery-footer" role="group" aria-label="Gallery actions">
+                <div className="occasion-gallery-controls">
+                  <button
+                    type="button"
+                    aria-label="Previous occasion photo"
+                    disabled={photos.length < 2}
+                    onClick={() => move(-1)}
+                  >
+                    <ChevronLeft size={20} />
+                  </button>
+                  <span role="status" aria-live="polite">
+                    Photo {selected + 1} of {photos.length}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Next occasion photo"
+                    disabled={photos.length < 2}
+                    onClick={() => move(1)}
+                  >
+                    <ChevronRight size={20} />
+                  </button>
+                </div>
+                {photos.length > 1 && (
+                  <div
+                    ref={strip}
+                    className="gallery-thumbnail-strip"
+                    role="group"
+                    aria-label="Choose a gallery photo"
+                  >
+                    {photos.map((src, index) => (
+                      <GalleryPhoto
+                        key={src}
+                        src={src}
+                        alt=""
+                        thumbnail
+                        compact
+                        active={index === selected}
+                        label={`View photo ${index + 1}: ${altTexts[index] || occasion}`}
+                        onOpen={() => select(index)}
+                        onDimensions={(width, height) => rememberDimensions(src, width, height)}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
         )}
       </div>
-      {selected !== null && (
-        <div className="gallery-footer" role="group" aria-label="Gallery actions">
-          <div className="occasion-gallery-controls">
-            <button
-              type="button"
-              aria-label="Previous occasion photo"
-              disabled={photos.length < 2}
-              onClick={() => move(-1)}
-            >
-              <ChevronLeft size={20} />
-            </button>
-            <span role="status" aria-live="polite">
-              Photo {selected + 1} of {photos.length}
-            </span>
-            <button
-              type="button"
-              aria-label="Next occasion photo"
-              disabled={photos.length < 2}
-              onClick={() => move(1)}
-            >
-              <ChevronRight size={20} />
-            </button>
-          </div>
-          <GalleryPhotoEnquiry
-            key={photos[selected]}
-            occasion={occasion}
-            source={photos[selected]}
-            title={
-              descriptions[selected]?.trim() ||
-              altTexts[selected]?.trim() ||
-              `${occasion} design ${selected + 1}`
-            }
-          />
-        </div>
-      )}
     </div>
   );
 }

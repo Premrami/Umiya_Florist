@@ -212,3 +212,74 @@ it('lets an admin edit a reused photograph and select another category without u
     vi.mocked(fetch).mock.calls.every(([, init]) => !init?.method || init.method === 'GET'),
   ).toBe(true);
 });
+
+it('uses intrinsic photograph proportions and switches the detail panel from a thumbnail', () => {
+  const viewer = enter();
+  const image = viewer.querySelector('img')!;
+  Object.defineProperties(image, {
+    naturalWidth: { value: 600 },
+    naturalHeight: { value: 900 },
+  });
+  fireEvent.load(image);
+  const layout = viewer.closest<HTMLElement>('.gallery-viewer-layout')!;
+  expect(Number(layout.style.getPropertyValue('--gallery-photo-ratio'))).toBeCloseTo(2 / 3);
+  const strip = screen.getByRole('group', { name: 'Choose a gallery photo' });
+  expect(strip.querySelector('[aria-current="true"]')?.getAttribute('aria-label')).toContain(
+    'View photo 1',
+  );
+  expect(strip.querySelectorAll('img[alt=""]')).toHaveLength(2);
+  fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
+  fireEvent.click(screen.getByRole('button', { name: /View photo 2:/ }));
+  expect(screen.getByRole('status').textContent).toContain('2 of 2');
+  expect(screen.getByLabelText('Zoom level').textContent).toBe('100%');
+  expect(viewer.getAttribute('data-zoomed')).toBe('false');
+  expect(screen.getByText('Pink birthday backdrop.')).toBeTruthy();
+  expect(screen.getByRole('button', { name: /View photo 2:/ }).getAttribute('aria-current')).toBe(
+    'true',
+  );
+  expect(
+    decodeURIComponent(screen.getByRole('link', { name: /Enquire about/ }).getAttribute('href')!),
+  ).toContain('promotional/b.jpg');
+  expect(layout.style.getPropertyValue('--gallery-photo-ratio')).toBe('1');
+  const second = viewer.querySelector('img')!;
+  Object.defineProperties(second, {
+    naturalWidth: { value: 1200 },
+    naturalHeight: { value: 600 },
+  });
+  fireEvent.load(second);
+  expect(layout.style.getPropertyValue('--gallery-photo-ratio')).toBe('2');
+});
+
+it('does not reserve space for a thumbnail strip when there is only one design', () => {
+  render(<OccasionGallery occasion="Weddings" photos={['/images/a.jpg']} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Open weddings photo 1' }));
+  expect(screen.queryByRole('group', { name: 'Choose a gallery photo' })).toBeNull();
+  expect(screen.getByRole('group', { name: 'Gallery actions' })).toBeTruthy();
+});
+
+it('puts the category enquiry first and the selected design title and thumbnail navigation last', () => {
+  const viewer = enter();
+  const layout = viewer.closest('.gallery-viewer-layout')!;
+  const enquiry = layout.querySelector('.gallery-viewer-enquiry')!;
+  const details = layout.querySelector('.gallery-viewer-details')!;
+  expect(layout.firstElementChild).toBe(enquiry);
+  expect(layout.lastElementChild).toBe(details);
+  expect(
+    enquiry.contains(screen.getByRole('heading', { name: 'Plan your balloon decorations' })),
+  ).toBe(true);
+  expect(enquiry.contains(screen.getByRole('link', { name: /Enquire about/ }))).toBe(true);
+  expect(
+    details.contains(screen.getByRole('heading', { name: 'Green and gold birthday balloons' })),
+  ).toBe(true);
+  expect(details.contains(screen.getByRole('group', { name: 'Choose a gallery photo' }))).toBe(
+    true,
+  );
+  fireEvent.click(screen.getByRole('button', { name: /View photo 2:/ }));
+  expect(details.contains(screen.getByRole('heading', { name: 'Pink birthday balloons' }))).toBe(
+    true,
+  );
+  expect(screen.getByText('Pink birthday backdrop.')).toBeTruthy();
+  expect(
+    decodeURIComponent(screen.getByRole('link', { name: /Enquire about/ }).getAttribute('href')!),
+  ).toContain('promotional/b.jpg');
+});

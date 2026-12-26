@@ -93,11 +93,6 @@ export function GalleryPhotoEnquiry({
   return (
     <div className="gallery-photo-actions">
       <div className="gallery-enquiry-buttons">
-        {file && (
-          <button className="gallery-share-photo" type="button" disabled={sharing} onClick={share}>
-            <Share2 size={17} aria-hidden="true" /> {sharing ? 'Opening Share…' : 'Share Photo'}
-          </button>
-        )}
         <a
           className="button gallery-enquiry"
           href={enquiry.href}
@@ -107,6 +102,11 @@ export function GalleryPhotoEnquiry({
         >
           <WhatsAppIcon width={18} height={18} /> Enquire on WhatsApp
         </a>
+        {file && (
+          <button className="gallery-share-photo" type="button" disabled={sharing} onClick={share}>
+            <Share2 size={17} aria-hidden="true" /> {sharing ? 'Opening Share…' : 'Share Photo'}
+          </button>
+        )}
       </div>
       <p className="gallery-share-note" aria-live="polite">
         {error ||
