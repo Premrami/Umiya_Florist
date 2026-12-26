@@ -8,16 +8,22 @@ export function GalleryPhoto({
   src,
   alt,
   thumbnail = false,
+  compact = false,
+  active = false,
   label,
   onOpen,
   transform,
+  onDimensions,
 }: {
   src: string;
   alt: string;
   thumbnail?: boolean;
+  compact?: boolean;
+  active?: boolean;
   label?: string;
   onOpen?: () => void;
   transform?: CSSProperties;
+  onDimensions?: (width: number, height: number) => void;
 }) {
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [attempt, setAttempt] = useState(0);
@@ -34,11 +40,21 @@ export function GalleryPhoto({
         width={thumbnail ? 650 : 1400}
         height={thumbnail ? 800 : 1100}
         alt={alt}
-        sizes={thumbnail ? '(max-width:600px) 42vw, 330px' : '(max-width:600px) 90vw, 1000px'}
+        sizes={
+          compact
+            ? '(max-width: 760px) 30vw, 160px'
+            : thumbnail
+              ? '(max-width:600px) 42vw, 330px'
+              : '(max-width:760px) 90vw, (max-width:1100px) 62vw, 700px'
+        }
         loading={thumbnail ? 'lazy' : 'eager'}
         draggable={false}
         style={{ ...transform, opacity: state === 'ready' ? 1 : 0 }}
-        onLoad={() => setState('ready')}
+        onLoad={(event) => {
+          setState('ready');
+          const { naturalWidth, naturalHeight } = event.currentTarget;
+          if (naturalWidth > 0 && naturalHeight > 0) onDimensions?.(naturalWidth, naturalHeight);
+        }}
         onError={() => setState('error')}
       />
       {state === 'loading' && (
@@ -62,6 +78,7 @@ export function GalleryPhoto({
       aria-label={state === 'error' ? `Retry ${label?.toLowerCase()}` : label}
       onClick={state === 'error' ? retry : onOpen}
       aria-busy={state === 'loading'}
+      aria-current={active ? 'true' : undefined}
     >
       {image}
     </button>
