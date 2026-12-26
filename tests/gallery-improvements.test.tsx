@@ -256,3 +256,30 @@ it('does not reserve space for a thumbnail strip when there is only one design',
   expect(screen.queryByRole('group', { name: 'Choose a gallery photo' })).toBeNull();
   expect(screen.getByRole('group', { name: 'Gallery actions' })).toBeTruthy();
 });
+
+it('puts the category enquiry first and the selected design title and thumbnail navigation last', () => {
+  const viewer = enter();
+  const layout = viewer.closest('.gallery-viewer-layout')!;
+  const enquiry = layout.querySelector('.gallery-viewer-enquiry')!;
+  const details = layout.querySelector('.gallery-viewer-details')!;
+  expect(layout.firstElementChild).toBe(enquiry);
+  expect(layout.lastElementChild).toBe(details);
+  expect(
+    enquiry.contains(screen.getByRole('heading', { name: 'Plan your balloon decorations' })),
+  ).toBe(true);
+  expect(enquiry.contains(screen.getByRole('link', { name: /Enquire about/ }))).toBe(true);
+  expect(
+    details.contains(screen.getByRole('heading', { name: 'Green and gold birthday balloons' })),
+  ).toBe(true);
+  expect(details.contains(screen.getByRole('group', { name: 'Choose a gallery photo' }))).toBe(
+    true,
+  );
+  fireEvent.click(screen.getByRole('button', { name: /View photo 2:/ }));
+  expect(details.contains(screen.getByRole('heading', { name: 'Pink birthday balloons' }))).toBe(
+    true,
+  );
+  expect(screen.getByText('Pink birthday backdrop.')).toBeTruthy();
+  expect(
+    decodeURIComponent(screen.getByRole('link', { name: /Enquire about/ }).getAttribute('href')!),
+  ).toContain('promotional/b.jpg');
+});

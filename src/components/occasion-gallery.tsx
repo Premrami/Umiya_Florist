@@ -232,6 +232,19 @@ export function OccasionGallery({
             className="gallery-viewer-layout"
             style={{ '--gallery-photo-ratio': photoRatios[photos[selected]] || 1 } as CSSProperties}
           >
+            <div className="gallery-viewer-enquiry">
+              <h3 className="gallery-enquiry-title">Plan your {occasion.toLowerCase()}</h3>
+              <GalleryPhotoEnquiry
+                key={photos[selected]}
+                occasion={occasion}
+                source={photos[selected]}
+                title={
+                  descriptions[selected]?.trim() ||
+                  altTexts[selected]?.trim() ||
+                  `${occasion} design ${selected + 1}`
+                }
+              />
+            </div>
             <div className="gallery-viewer-photo">
               <div
                 ref={stage}
@@ -352,9 +365,15 @@ export function OccasionGallery({
               </p>
             </div>
             <div className="gallery-viewer-details">
-              {descriptions[selected] && (
-                <p className="occasion-photo-description">{descriptions[selected]}</p>
-              )}
+              <div className="gallery-photo-copy">
+                <h3 className="gallery-photo-title">
+                  {altTexts[selected]?.trim() || `${occasion} design ${selected + 1}`}
+                </h3>
+                {descriptions[selected]?.trim() &&
+                  descriptions[selected].trim() !== altTexts[selected]?.trim() && (
+                    <p className="occasion-photo-description">{descriptions[selected]}</p>
+                  )}
+              </div>
               <div className="gallery-footer" role="group" aria-label="Gallery actions">
                 <div className="occasion-gallery-controls">
                   <button
@@ -399,16 +418,6 @@ export function OccasionGallery({
                     ))}
                   </div>
                 )}
-                <GalleryPhotoEnquiry
-                  key={photos[selected]}
-                  occasion={occasion}
-                  source={photos[selected]}
-                  title={
-                    descriptions[selected]?.trim() ||
-                    altTexts[selected]?.trim() ||
-                    `${occasion} design ${selected + 1}`
-                  }
-                />
               </div>
             </div>
           </div>

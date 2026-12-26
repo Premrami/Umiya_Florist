@@ -39,18 +39,54 @@
   grid-template-columns:
     minmax(0, min(64%, calc(var(--gallery-photo-ratio, 1) * var(--gallery-photo-height))))
     minmax(0, 1fr);
+  grid-template-areas: 'photo enquiry' 'photo details';
+  grid-template-rows: auto 1fr;
   align-items: start;
-  gap: clamp(16px, 3vw, 32px);
+  gap: 24px clamp(16px, 3vw, 32px);
   padding: 4px 0 6px;
 }
 .gallery-viewer-photo,
+.gallery-viewer-enquiry,
 .gallery-viewer-details {
   min-width: 0;
 }
-.gallery-viewer-details {
+.gallery-viewer-photo {
+  grid-area: photo;
+}
+.gallery-viewer-enquiry {
+  grid-area: enquiry;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 12px;
+}
+.gallery-enhanced .gallery-enquiry-title,
+.gallery-enhanced .gallery-photo-title {
+  margin: 0;
+  color: var(--lux-black);
+  font-family: var(--font-display, inherit);
+  font-weight: 500;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.gallery-enhanced .gallery-enquiry-title {
+  font-size: clamp(21px, 2.2vw, 30px);
+}
+.gallery-enhanced .gallery-photo-title {
+  font-size: clamp(18px, 1.65vw, 23px);
+}
+.gallery-viewer-details {
+  grid-area: details;
+  align-self: end;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--lux-border);
+}
+.gallery-photo-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 .gallery-introduction {
   margin: 0 0 20px;
@@ -172,9 +208,8 @@
 }
 .gallery-enhanced .occasion-photo-description {
   margin: 0;
-  padding: 14px 16px;
-  border-left: 2px solid var(--lux-rose);
-  background: var(--lux-nude);
+  padding: 0;
+  color: var(--lux-muted);
   line-height: 1.7;
   font-size: 14px;
   white-space: pre-line;
@@ -225,17 +260,13 @@
   border-color: var(--lux-black);
   box-shadow: 0 0 0 2px var(--lux-rose);
 }
-.gallery-viewer-details .gallery-photo-actions {
-  padding-top: 16px;
-  border-top: 1px solid var(--lux-border);
-}
-.gallery-viewer-details .gallery-enquiry-buttons {
+.gallery-viewer-enquiry .gallery-enquiry-buttons {
   justify-content: stretch;
 }
-.gallery-viewer-details .gallery-enquiry-buttons > * {
+.gallery-viewer-enquiry .gallery-enquiry-buttons > * {
   flex: 1 1 100%;
 }
-.gallery-enhanced .gallery-viewer-details .gallery-share-note {
+.gallery-enhanced .gallery-viewer-enquiry .gallery-share-note {
   text-align: left;
 }
 .website .gallery-enquiry {
@@ -267,6 +298,8 @@
   .gallery-viewer-layout {
     --gallery-photo-height: min(48dvh, 480px);
     grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'enquiry' 'photo' 'details';
+    grid-template-rows: auto auto auto;
     gap: 16px;
   }
   .gallery-viewer-photo {
@@ -275,6 +308,10 @@
   }
   .gallery-viewer-details {
     gap: 12px;
+    padding-top: 12px;
+  }
+  .gallery-viewer-enquiry {
+    gap: 8px;
   }
   .gallery-thumbnail-strip .gallery-thumbnail {
     height: 84px;
