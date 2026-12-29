@@ -111,6 +111,25 @@ it('uses descriptive photo metadata, preserves overrides and never includes draf
   ]);
   expect(retryGallerySource(image_url + '?v=1', 2)).toContain('?v=1&gallery_retry=2');
 });
+it('fills a known photograph’s placeholder caption without replacing custom metadata', () => {
+  const image_url =
+    'https://example.supabase.co/storage/v1/object/public/promotional/0079e581-f627-4692-a6e8-7725cef6c685.png';
+  const services = [{ name: 'Balloon Decorations', image_url, status: 'published' }];
+  const placeholder = {
+    image_url,
+    alt_text: 'Birthdays decoration photograph',
+    caption: '',
+  };
+  expect(
+    occasionPhotoDetails(services, { gallery_photo_test: placeholder }, 'Balloon Decorations')[0]
+      .caption,
+  ).toBe('Pastel pink and lavender balloons, floral accents and a white backdrop.');
+  const custom = { ...placeholder, alt_text: 'Owner-defined photo', caption: 'Owner caption' };
+  expect(
+    occasionPhotoDetails(services, { gallery_photo_test: custom }, 'Balloon Decorations'),
+  ).toEqual([custom]);
+});
+
 it('supports horizontal swipe, rejects vertical drags, and does not navigate while zoomed', () => {
   const viewer = enter();
   fireEvent.pointerDown(viewer, { pointerId: 1, pointerType: 'touch', clientX: 250, clientY: 100 });
@@ -299,7 +318,7 @@ it('uses real alternate text or an honest fallback for captions that are missing
     <OccasionGallery
       occasion="Weddings"
       photos={['/images/a.jpg', '/images/b.jpg']}
-      altTexts={['A jasmine wedding entrance']}
+      altTexts={['A jasmine wedding entrance', 'Weddings decoration photograph']}
       descriptions={['  ', '']}
     />,
   );

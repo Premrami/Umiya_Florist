@@ -4,7 +4,7 @@ import { ArrowLeft, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, RotateCcw } from
 import { subscribeAnalyticsReady, trackGalleryView, trackAnalytics } from '@/lib/analytics';
 import { GalleryPhotoEnquiry } from './gallery-photo-enquiry';
 import { GalleryPhoto } from './gallery-photo';
-import { clampZoom, swipeDirection } from '@/lib/gallery-photo-details';
+import { clampZoom, isGenericGalleryAlt, swipeDirection } from '@/lib/gallery-photo-details';
 
 type Point = { x: number; y: number };
 const origin = { x: 0, y: 0 };
@@ -20,7 +20,9 @@ export function OccasionGallery({
   altTexts?: string[];
 }) {
   const designCopy = (index: number) =>
-    descriptions[index]?.trim() || altTexts[index]?.trim() || `${occasion} design ${index + 1}`;
+    descriptions[index]?.trim() ||
+    (!isGenericGalleryAlt(altTexts[index]) && altTexts[index]?.trim()) ||
+    `${occasion} design ${index + 1}`;
   const viewed = useRef<string | null>(null);
   const opened = useRef<string | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
