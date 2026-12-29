@@ -409,7 +409,6 @@ export function OccasionGallery({
                         compact
                         active={index === selected}
                         label={`View photo ${index + 1}: ${designCopy(index)}`}
-                        caption={designCopy(index)}
                         onOpen={() => select(index)}
                         onDimensions={(width, height) => rememberDimensions(src, width, height)}
                       />

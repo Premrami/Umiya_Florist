@@ -280,7 +280,7 @@ it('does not reserve space for a thumbnail strip when there is only one design',
   expect(screen.getByRole('group', { name: 'Gallery actions' })).toBeTruthy();
 });
 
-it('places the selected description above WhatsApp and shows descriptive carousel cards', () => {
+it('places the selected description above WhatsApp and keeps the carousel image-only', () => {
   const viewer = enter();
   const layout = viewer.closest<HTMLElement>('.gallery-viewer-layout')!;
   const enquiry = layout.querySelector<HTMLElement>('.gallery-viewer-enquiry')!;
@@ -299,9 +299,12 @@ it('places the selected description above WhatsApp and shows descriptive carouse
     within(details).getByRole('heading', { name: 'Explore more decoration ideas' }),
   ).toBeTruthy();
   const strip = within(details).getByRole('group', { name: 'Choose a gallery photo' });
-  expect(within(strip).getByText('Jungle-themed first birthday.')).toBeTruthy();
-  const second = within(strip).getByRole('button', { name: /View photo 2:/ });
-  expect(within(second).getByText('Pink birthday backdrop.')).toBeTruthy();
+  expect(
+    within(strip).getByRole('button', { name: 'View photo 1: Jungle-themed first birthday.' }),
+  ).toBeTruthy();
+  expect(within(strip).queryByText('Jungle-themed first birthday.')).toBeNull();
+  const second = within(strip).getByRole('button', { name: 'View photo 2: Pink birthday backdrop.' });
+  expect(within(strip).queryByText('Pink birthday backdrop.')).toBeNull();
   fireEvent.click(second);
   expect(within(enquiry).getByText('Pink birthday backdrop.')).toBeTruthy();
   expect(within(enquiry).queryByText('Jungle-themed first birthday.')).toBeNull();
@@ -324,10 +327,14 @@ it('uses real alternate text or an honest fallback for captions that are missing
   );
   fireEvent.click(screen.getByRole('button', { name: 'Open weddings photo 1' }));
   const strip = screen.getByRole('group', { name: 'Choose a gallery photo' });
-  expect(within(strip).getByText('A jasmine wedding entrance')).toBeTruthy();
+  expect(
+    within(strip).getByRole('button', { name: 'View photo 1: A jasmine wedding entrance' }),
+  ).toBeTruthy();
   const second = within(strip).getByRole('button', { name: 'View photo 2: Weddings design 2' });
-  expect(within(second).getByText('Weddings design 2')).toBeTruthy();
-  fireEvent.click(second);
+  expect(within(strip).queryByText('A jasmine wedding entrance')).toBeNull();
+  expect(within(strip).queryByText('Weddings design 2')).toBeNull();
   const enquiry = document.querySelector<HTMLElement>('.gallery-viewer-enquiry')!;
+  expect(within(enquiry).getByText('A jasmine wedding entrance')).toBeTruthy();
+  fireEvent.click(second);
   expect(within(enquiry).getByText('Weddings design 2')).toBeTruthy();
 });

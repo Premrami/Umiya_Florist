@@ -11,7 +11,6 @@ export function GalleryPhoto({
   compact = false,
   active = false,
   label,
-  caption,
   onOpen,
   transform,
   onDimensions,
@@ -22,7 +21,6 @@ export function GalleryPhoto({
   compact?: boolean;
   active?: boolean;
   label?: string;
-  caption?: string;
   onOpen?: () => void;
   transform?: CSSProperties;
   onDimensions?: (width: number, height: number) => void;
@@ -82,14 +80,7 @@ export function GalleryPhoto({
       aria-busy={state === 'loading'}
       aria-current={active ? 'true' : undefined}
     >
-      {compact ? (
-        <>
-          <span className="gallery-thumbnail-media">{image}</span>
-          {caption && <span className="gallery-thumbnail-caption">{caption}</span>}
-        </>
-      ) : (
-        image
-      )}
+      {compact ? <span className="gallery-thumbnail-media">{image}</span> : image}
     </button>
   ) : (
     <div className="gallery-photo-surface" aria-busy={state === 'loading'}>
