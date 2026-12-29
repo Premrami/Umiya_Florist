@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeAll, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 vi.mock('next/image', () => ({
   default: ({ src, alt, onLoad, onError, style }: any) => (
     // eslint-disable-next-line @next/next/no-img-element
@@ -233,7 +233,11 @@ it('uses intrinsic photograph proportions and switches the detail panel from a t
   expect(screen.getByRole('status').textContent).toContain('2 of 2');
   expect(screen.getByLabelText('Zoom level').textContent).toBe('100%');
   expect(viewer.getAttribute('data-zoomed')).toBe('false');
-  expect(screen.getByText('Pink birthday backdrop.')).toBeTruthy();
+  expect(
+    within(layout.querySelector<HTMLElement>('.gallery-viewer-enquiry')!).getByText(
+      'Pink birthday backdrop.',
+    ),
+  ).toBeTruthy();
   expect(screen.getByRole('button', { name: /View photo 2:/ }).getAttribute('aria-current')).toBe(
     'true',
   );
@@ -257,29 +261,54 @@ it('does not reserve space for a thumbnail strip when there is only one design',
   expect(screen.getByRole('group', { name: 'Gallery actions' })).toBeTruthy();
 });
 
-it('puts the category enquiry first and the selected design title and thumbnail navigation last', () => {
+it('places the selected description above WhatsApp and shows descriptive carousel cards', () => {
   const viewer = enter();
-  const layout = viewer.closest('.gallery-viewer-layout')!;
-  const enquiry = layout.querySelector('.gallery-viewer-enquiry')!;
-  const details = layout.querySelector('.gallery-viewer-details')!;
+  const layout = viewer.closest<HTMLElement>('.gallery-viewer-layout')!;
+  const enquiry = layout.querySelector<HTMLElement>('.gallery-viewer-enquiry')!;
+  const details = layout.querySelector<HTMLElement>('.gallery-viewer-details')!;
   expect(layout.firstElementChild).toBe(enquiry);
   expect(layout.lastElementChild).toBe(details);
   expect(
-    enquiry.contains(screen.getByRole('heading', { name: 'Plan your balloon decorations' })),
-  ).toBe(true);
-  expect(enquiry.contains(screen.getByRole('link', { name: /Enquire about/ }))).toBe(true);
+    within(enquiry).getByRole('heading', { name: 'Plan your balloon decorations' }),
+  ).toBeTruthy();
+  const description = within(enquiry).getByText('Jungle-themed first birthday.');
+  const button = within(enquiry).getByRole('link', { name: /Enquire about/ });
   expect(
-    details.contains(screen.getByRole('heading', { name: 'Green and gold birthday balloons' })),
-  ).toBe(true);
-  expect(details.contains(screen.getByRole('group', { name: 'Choose a gallery photo' }))).toBe(
-    true,
-  );
-  fireEvent.click(screen.getByRole('button', { name: /View photo 2:/ }));
-  expect(details.contains(screen.getByRole('heading', { name: 'Pink birthday balloons' }))).toBe(
-    true,
-  );
-  expect(screen.getByText('Pink birthday backdrop.')).toBeTruthy();
+    description.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
   expect(
-    decodeURIComponent(screen.getByRole('link', { name: /Enquire about/ }).getAttribute('href')!),
+    within(details).getByRole('heading', { name: 'Explore more decoration ideas' }),
+  ).toBeTruthy();
+  const strip = within(details).getByRole('group', { name: 'Choose a gallery photo' });
+  expect(within(strip).getByText('Jungle-themed first birthday.')).toBeTruthy();
+  const second = within(strip).getByRole('button', { name: /View photo 2:/ });
+  expect(within(second).getByText('Pink birthday backdrop.')).toBeTruthy();
+  fireEvent.click(second);
+  expect(within(enquiry).getByText('Pink birthday backdrop.')).toBeTruthy();
+  expect(within(enquiry).queryByText('Jungle-themed first birthday.')).toBeNull();
+  expect(second.getAttribute('aria-current')).toBe('true');
+  expect(
+    decodeURIComponent(
+      within(enquiry).getByRole('link', { name: /Enquire about/ }).getAttribute('href')!,
+    ),
   ).toContain('promotional/b.jpg');
+});
+
+it('uses real alternate text or an honest fallback for captions that are missing', () => {
+  render(
+    <OccasionGallery
+      occasion="Weddings"
+      photos={['/images/a.jpg', '/images/b.jpg']}
+      altTexts={['A jasmine wedding entrance']}
+      descriptions={['  ', '']}
+    />,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Open weddings photo 1' }));
+  const strip = screen.getByRole('group', { name: 'Choose a gallery photo' });
+  expect(within(strip).getByText('A jasmine wedding entrance')).toBeTruthy();
+  const second = within(strip).getByRole('button', { name: 'View photo 2: Weddings design 2' });
+  expect(within(second).getByText('Weddings design 2')).toBeTruthy();
+  fireEvent.click(second);
+  const enquiry = document.querySelector<HTMLElement>('.gallery-viewer-enquiry')!;
+  expect(within(enquiry).getByText('Weddings design 2')).toBeTruthy();
 });

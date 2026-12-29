@@ -19,6 +19,8 @@ export function OccasionGallery({
   descriptions?: string[];
   altTexts?: string[];
 }) {
+  const designCopy = (index: number) =>
+    descriptions[index]?.trim() || altTexts[index]?.trim() || `${occasion} design ${index + 1}`;
   const viewed = useRef<string | null>(null);
   const opened = useRef<string | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
@@ -234,15 +236,14 @@ export function OccasionGallery({
           >
             <div className="gallery-viewer-enquiry">
               <h3 className="gallery-enquiry-title">Plan your {occasion.toLowerCase()}</h3>
+              <p className="occasion-photo-description" aria-live="polite">
+                {designCopy(selected)}
+              </p>
               <GalleryPhotoEnquiry
                 key={photos[selected]}
                 occasion={occasion}
                 source={photos[selected]}
-                title={
-                  descriptions[selected]?.trim() ||
-                  altTexts[selected]?.trim() ||
-                  `${occasion} design ${selected + 1}`
-                }
+                title={designCopy(selected)}
               />
             </div>
             <div className="gallery-viewer-photo">
@@ -365,15 +366,9 @@ export function OccasionGallery({
               </p>
             </div>
             <div className="gallery-viewer-details">
-              <div className="gallery-photo-copy">
-                <h3 className="gallery-photo-title">
-                  {altTexts[selected]?.trim() || `${occasion} design ${selected + 1}`}
-                </h3>
-                {descriptions[selected]?.trim() &&
-                  descriptions[selected].trim() !== altTexts[selected]?.trim() && (
-                    <p className="occasion-photo-description">{descriptions[selected]}</p>
-                  )}
-              </div>
+              {photos.length > 1 && (
+                <h3 className="gallery-photo-title">Explore more decoration ideas</h3>
+              )}
               <div className="gallery-footer" role="group" aria-label="Gallery actions">
                 <div className="occasion-gallery-controls">
                   <button
@@ -411,7 +406,8 @@ export function OccasionGallery({
                         thumbnail
                         compact
                         active={index === selected}
-                        label={`View photo ${index + 1}: ${altTexts[index] || occasion}`}
+                        label={`View photo ${index + 1}: ${designCopy(index)}`}
+                        caption={designCopy(index)}
                         onOpen={() => select(index)}
                         onDimensions={(width, height) => rememberDimensions(src, width, height)}
                       />
