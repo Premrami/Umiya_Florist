@@ -1,7 +1,7 @@
-import { occasionPhotos } from './occasions';
+import { occasionPhotos, occasions } from './occasions';
 
 export type GalleryPhotoDetails = { image_url: string; alt_text: string; caption: string };
-// Factual descriptions of the two existing uploaded photographs, not replacement imagery.
+// Factual descriptions of existing uploaded photographs, not replacement imagery.
 const existingPhotos: Record<string, { alt_text: string; caption: string }> = {
   'a755e15a-94d8-43f7-a9f2-f454df9e59a1.jpg': {
     alt_text:
@@ -13,7 +13,20 @@ const existingPhotos: Record<string, { alt_text: string; caption: string }> = {
       'Blush pink birthday backdrop with rose-gold, white and pink balloons and a Happy Birthday sign.',
     caption: 'Blush pink birthday backdrop with rose-gold, white and pink balloons.',
   },
+  '0079e581-f627-4692-a6e8-7725cef6c685.png': {
+    alt_text:
+      'White curved backdrops with pink, lavender and white balloons, floral arrangements and a white display pedestal.',
+    caption: 'Pastel pink and lavender balloons, floral accents and a white backdrop.',
+  },
 };
+
+const genericAltTexts = new Set(
+  [...occasions, 'Event'].map((name) => `${name.toLowerCase()} decoration photograph`),
+);
+export function isGenericGalleryAlt(value?: string) {
+  return !value?.trim() || genericAltTexts.has(value.trim().toLowerCase());
+}
+
 export function galleryPhotoCopy(url: string, description = '', occasion = 'Event') {
   const filename = url.split('?')[0].split('/').pop() || '';
   return (
@@ -42,10 +55,18 @@ export function occasionPhotoDetails(
       occasion,
     );
     const saved = metadata.find((item) => item.image_url === image_url);
+    const filename = image_url.split('?')[0].split('/').pop() || '';
+    // Upgrade only generated placeholder copy for a photograph we have actually identified.
+    // An administrator's custom alt text or caption still wins.
+    const useKnownCopy =
+      !!existingPhotos[filename] &&
+      isGenericGalleryAlt(saved?.alt_text) &&
+      !saved?.caption?.trim();
     return {
       image_url,
-      alt_text: saved?.alt_text?.trim() || fallback.alt_text,
-      caption: typeof saved?.caption === 'string' ? saved.caption : fallback.caption,
+      alt_text: useKnownCopy ? fallback.alt_text : saved?.alt_text?.trim() || fallback.alt_text,
+      caption:
+        useKnownCopy || typeof saved?.caption !== 'string' ? fallback.caption : saved.caption,
     };
   });
 }

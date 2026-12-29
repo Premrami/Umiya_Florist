@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeAll, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 vi.mock('next/image', () => ({
   default: ({ src, alt, onLoad, onError, style }: any) => (
     // eslint-disable-next-line @next/next/no-img-element
@@ -111,6 +111,25 @@ it('uses descriptive photo metadata, preserves overrides and never includes draf
   ]);
   expect(retryGallerySource(image_url + '?v=1', 2)).toContain('?v=1&gallery_retry=2');
 });
+it('fills a known photograph’s placeholder caption without replacing custom metadata', () => {
+  const image_url =
+    'https://example.supabase.co/storage/v1/object/public/promotional/0079e581-f627-4692-a6e8-7725cef6c685.png';
+  const services = [{ name: 'Balloon Decorations', image_url, status: 'published' }];
+  const placeholder = {
+    image_url,
+    alt_text: 'Birthdays decoration photograph',
+    caption: '',
+  };
+  expect(
+    occasionPhotoDetails(services, { gallery_photo_test: placeholder }, 'Balloon Decorations')[0]
+      .caption,
+  ).toBe('Pastel pink and lavender balloons, floral accents and a white backdrop.');
+  const custom = { ...placeholder, alt_text: 'Owner-defined photo', caption: 'Owner caption' };
+  expect(
+    occasionPhotoDetails(services, { gallery_photo_test: custom }, 'Balloon Decorations'),
+  ).toEqual([custom]);
+});
+
 it('supports horizontal swipe, rejects vertical drags, and does not navigate while zoomed', () => {
   const viewer = enter();
   fireEvent.pointerDown(viewer, { pointerId: 1, pointerType: 'touch', clientX: 250, clientY: 100 });
@@ -211,4 +230,111 @@ it('lets an admin edit a reused photograph and select another category without u
   expect(
     vi.mocked(fetch).mock.calls.every(([, init]) => !init?.method || init.method === 'GET'),
   ).toBe(true);
+});
+
+it('uses intrinsic photograph proportions and switches the detail panel from a thumbnail', () => {
+  const viewer = enter();
+  const image = viewer.querySelector('img')!;
+  Object.defineProperties(image, {
+    naturalWidth: { value: 600 },
+    naturalHeight: { value: 900 },
+  });
+  fireEvent.load(image);
+  const layout = viewer.closest<HTMLElement>('.gallery-viewer-layout')!;
+  expect(Number(layout.style.getPropertyValue('--gallery-photo-ratio'))).toBeCloseTo(2 / 3);
+  const strip = screen.getByRole('group', { name: 'Choose a gallery photo' });
+  expect(strip.querySelector('[aria-current="true"]')?.getAttribute('aria-label')).toContain(
+    'View photo 1',
+  );
+  expect(strip.querySelectorAll('img[alt=""]')).toHaveLength(2);
+  fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
+  fireEvent.click(screen.getByRole('button', { name: /View photo 2:/ }));
+  expect(screen.getByRole('status').textContent).toContain('2 of 2');
+  expect(screen.getByLabelText('Zoom level').textContent).toBe('100%');
+  expect(viewer.getAttribute('data-zoomed')).toBe('false');
+  expect(
+    within(layout.querySelector<HTMLElement>('.gallery-viewer-enquiry')!).getByText(
+      'Pink birthday backdrop.',
+    ),
+  ).toBeTruthy();
+  expect(screen.getByRole('button', { name: /View photo 2:/ }).getAttribute('aria-current')).toBe(
+    'true',
+  );
+  expect(
+    decodeURIComponent(screen.getByRole('link', { name: /Enquire about/ }).getAttribute('href')!),
+  ).toContain('promotional/b.jpg');
+  expect(layout.style.getPropertyValue('--gallery-photo-ratio')).toBe('1');
+  const second = viewer.querySelector('img')!;
+  Object.defineProperties(second, {
+    naturalWidth: { value: 1200 },
+    naturalHeight: { value: 600 },
+  });
+  fireEvent.load(second);
+  expect(layout.style.getPropertyValue('--gallery-photo-ratio')).toBe('2');
+});
+
+it('does not reserve space for a thumbnail strip when there is only one design', () => {
+  render(<OccasionGallery occasion="Weddings" photos={['/images/a.jpg']} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Open weddings photo 1' }));
+  expect(screen.queryByRole('group', { name: 'Choose a gallery photo' })).toBeNull();
+  expect(screen.getByRole('group', { name: 'Gallery actions' })).toBeTruthy();
+});
+
+it('places the selected description above WhatsApp and keeps the carousel image-only', () => {
+  const viewer = enter();
+  const layout = viewer.closest<HTMLElement>('.gallery-viewer-layout')!;
+  const enquiry = layout.querySelector<HTMLElement>('.gallery-viewer-enquiry')!;
+  const details = layout.querySelector<HTMLElement>('.gallery-viewer-details')!;
+  expect(layout.firstElementChild).toBe(enquiry);
+  expect(layout.lastElementChild).toBe(details);
+  expect(
+    within(enquiry).getByRole('heading', { name: 'Plan your balloon decorations' }),
+  ).toBeTruthy();
+  const description = within(enquiry).getByText('Jungle-themed first birthday.');
+  const button = within(enquiry).getByRole('link', { name: /Enquire about/ });
+  expect(
+    description.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  expect(
+    within(details).getByRole('heading', { name: 'Explore more decoration ideas' }),
+  ).toBeTruthy();
+  const strip = within(details).getByRole('group', { name: 'Choose a gallery photo' });
+  expect(
+    within(strip).getByRole('button', { name: 'View photo 1: Jungle-themed first birthday.' }),
+  ).toBeTruthy();
+  expect(within(strip).queryByText('Jungle-themed first birthday.')).toBeNull();
+  const second = within(strip).getByRole('button', { name: 'View photo 2: Pink birthday backdrop.' });
+  expect(within(strip).queryByText('Pink birthday backdrop.')).toBeNull();
+  fireEvent.click(second);
+  expect(within(enquiry).getByText('Pink birthday backdrop.')).toBeTruthy();
+  expect(within(enquiry).queryByText('Jungle-themed first birthday.')).toBeNull();
+  expect(second.getAttribute('aria-current')).toBe('true');
+  expect(
+    decodeURIComponent(
+      within(enquiry).getByRole('link', { name: /Enquire about/ }).getAttribute('href')!,
+    ),
+  ).toContain('promotional/b.jpg');
+});
+
+it('uses real alternate text or an honest fallback for captions that are missing', () => {
+  render(
+    <OccasionGallery
+      occasion="Weddings"
+      photos={['/images/a.jpg', '/images/b.jpg']}
+      altTexts={['A jasmine wedding entrance', 'Weddings decoration photograph']}
+      descriptions={['  ', '']}
+    />,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Open weddings photo 1' }));
+  const strip = screen.getByRole('group', { name: 'Choose a gallery photo' });
+  expect(
+    within(strip).getByRole('button', { name: 'View photo 1: A jasmine wedding entrance' }),
+  ).toBeTruthy();
+  const second = within(strip).getByRole('button', { name: 'View photo 2: Weddings design 2' });
+  expect(within(strip).queryByText('A jasmine wedding entrance')).toBeNull();
+  expect(within(strip).queryByText('Weddings design 2')).toBeNull();
+  const enquiry = document.querySelector<HTMLElement>('.gallery-viewer-enquiry')!;
+  expect(within(enquiry).getByText('A jasmine wedding entrance')).toBeTruthy();
+  fireEvent.click(second);
+  expect(within(enquiry).getByText('Weddings design 2')).toBeTruthy();
 });
