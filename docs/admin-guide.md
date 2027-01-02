@@ -12,7 +12,7 @@ Use Website CMS to save section drafts, then open the protected unpublished prev
 
 Add a client with an international phone number. Duplicate active phone numbers are refused. Client details retain addresses and follow-ups. Consent/opt-out actions record evidence; do not grant consent merely because a client purchased flowers.
 
-Add a subscription, choose daily/weekdays/weekly, and enter its fixed daily price in **paise** (₹50 = 5000). Adding flower items switches that subscription to item pricing. Schedule future fixed-rate changes with an effective date. Generate expected deliveries for a selected date; repeating the action cannot duplicate occurrences. Mark actual deliveries delivered, skipped, failed or cancelled. Add pause dates to skip pending occurrences; already billed records remain protected.
+Add a subscription, choose daily/weekdays/weekly, and enter its fixed daily price in **rupees** (for example, ₹50 = 50). Adding flower items switches that subscription to item pricing. Schedule future fixed-rate changes with an effective date. Generate expected deliveries for a selected date; repeating the action cannot duplicate occurrences. Mark actual deliveries delivered, skipped, failed or cancelled. Add pause dates to skip pending occurrences; already billed records remain protected.
 
 ## Monthly bills
 
@@ -24,7 +24,7 @@ Issue explained credit notes rather than changing a finalized invoice. Provider 
 
 ## Events
 
-Create an event or accept a sent quotation and confirm its booking date/venue. Itemized quotation totals are calculated on the server. Record tasks and actual direct expenses. Attach private inspiration/contract files to the event; downloads are authorized with 60-second signed URLs. Event contribution means agreed revenue less direct costs, separately from cash collection. A final invoice can be created in Invoices with the event reference.
+Create an event or accept a sent quotation and confirm its booking date/venue. Enter prices and adjustments in rupees, including up to two decimal places. The API and database still store integer paise. Itemized quotation totals are calculated on the server. Record tasks and actual direct expenses. Attach private inspiration/contract files to the event; downloads are authorized with 60-second signed URLs. Event contribution means agreed revenue less direct costs, separately from cash collection. In Invoices, select the client first, then choose one of their events by name and date, or leave the invoice unlinked. The finance-only accountant role retains the existing event reference field without gaining operations-data access.
 
 ## Inventory and reports
 
