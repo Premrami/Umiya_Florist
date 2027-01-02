@@ -16,7 +16,13 @@ const firstEvent = '33333333-3333-4333-8333-333333333333';
 const secondEvent = '44444444-4444-4444-8444-444444444444';
 const response = (data: unknown) =>
   new Response(JSON.stringify({ data, count: Array.isArray(data) ? data.length : 0 }));
-function setup(module: string, role = 'owner', rows: unknown[] = []) {
+function setup(
+  module: string,
+  role = 'owner',
+  rows: unknown[] = [],
+  actionResult: unknown = 'saved',
+  invoiceId?: string,
+) {
   const writes: Record<string, unknown>[] = [];
   const fetcher = vi.fn(async (path: string, init?: RequestInit) => {
     if (path.includes('kind=invoice_events')) {
@@ -33,7 +39,7 @@ function setup(module: string, role = 'owner', rows: unknown[] = []) {
       ]);
     if (init?.method === 'POST') {
       writes.push(JSON.parse(String(init.body)));
-      return response('saved');
+      return actionResult instanceof Response ? actionResult.clone() : response(actionResult);
     }
     if (path.startsWith('/api/admin/' + module + '?')) return response(rows);
     return response([]);
@@ -41,7 +47,11 @@ function setup(module: string, role = 'owner', rows: unknown[] = []) {
   vi.stubGlobal('fetch', fetcher);
   render(
     <StudioDataCache>
-      <Admin module={module} profile={{ id: 'fixture-owner', role, display_name: 'Fixture' }} />
+      <Admin
+        module={module}
+        profile={{ id: 'fixture-owner', role, display_name: 'Fixture' }}
+        invoiceId={invoiceId}
+      />
     </StudioDataCache>,
   );
   return { writes, fetcher };
@@ -125,4 +135,78 @@ it('edits an existing quotation in rupees, with an exact total and integer API p
     id: firstEvent,
     items: [{ description: 'Decoration', quantity: 2, unit_price: 1500029 }],
   });
+});
+
+const acceptedQuote = {
+  id: firstEvent,
+  number: 7,
+  name: 'Booked birthday fixture',
+  customer_id: first,
+  event_id: secondEvent,
+  status: 'accepted',
+  total: 3000050,
+  valid_until: '2027-02-13',
+  snapshot: {
+    items: [{ description: 'Decoration', quantity: 2, unit_price: 1500025, amount: 3000050 }],
+  },
+};
+it('reviews accepted booked quotations and sends only the quote ID for a draft, then opens the exact invoice', async () => {
+  const { writes } = setup('quotations', 'owner', [acceptedQuote], {
+    id: second,
+    number: 9,
+    created: true,
+    status: 'draft',
+    subtotal: 3000050,
+    tax_amount: 0,
+    total: 3000050,
+    due_date: '2027-02-20',
+  });
+  fireEvent.click(await screen.findByRole('button', { name: 'Create invoice' }));
+  expect(screen.getByText('Decoration')).toBeTruthy();
+  expect(screen.getByText('Quotation subtotal: ₹30,000.50')).toBeTruthy();
+  expect(writes).toHaveLength(0);
+  const create = screen.getByRole('button', { name: 'Create draft invoice' });
+  fireEvent.click(create);
+  fireEvent.click(create);
+  await screen.findByText('Draft invoice created.');
+  expect(writes).toEqual([{ action: 'invoice_from_quote', id: firstEvent }]);
+  expect(screen.getByRole('link', { name: 'Open invoice' }).getAttribute('href')).toBe(
+    '/admin/invoices?invoice=' + second,
+  );
+});
+it('does not offer invoice conversion before acceptance and booking', async () => {
+  setup('quotations', 'owner', [
+    { ...acceptedQuote, id: first, name: 'Unbooked', event_id: null },
+    { ...acceptedQuote, id: second, name: 'Draft fixture', status: 'draft' },
+    { ...acceptedQuote, id: secondEvent, name: 'Rejected fixture', status: 'rejected' },
+  ]);
+  await screen.findByText('Unbooked');
+  expect(screen.queryByRole('button', { name: 'Create invoice' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Confirm event booking' })).toBeTruthy();
+});
+it('keeps the review open and shows the conflict without navigating or finalizing', async () => {
+  const { writes } = setup(
+    'quotations',
+    'accountant',
+    [acceptedQuote],
+    new Response(JSON.stringify({ error: 'An invoice already exists for this event.' }), {
+      status: 400,
+    }),
+  );
+  fireEvent.click(await screen.findByRole('button', { name: 'Create invoice' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Create draft invoice' }));
+  expect((await screen.findByRole('alert')).textContent).toContain(
+    'An invoice already exists for this event.',
+  );
+  expect(screen.queryByRole('link', { name: 'Open invoice' })).toBeNull();
+  expect(writes).toHaveLength(1);
+});
+it('loads the exact invoice selected by the conversion result and provides a way back', async () => {
+  const { fetcher } = setup('invoices', 'owner', [], 'saved', second);
+  await waitFor(() =>
+    expect(fetcher.mock.calls.some(([path]) => path.includes('&invoice=' + second))).toBe(true),
+  );
+  expect(screen.getByRole('link', { name: 'View all invoices' }).getAttribute('href')).toBe(
+    '/admin/invoices',
+  );
 });

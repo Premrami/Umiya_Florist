@@ -58,3 +58,20 @@ Upload JPEG, PNG or WebP files up to 10 MB per photo. Successfully uploaded file
 Customers open the occasion-specific gallery button beside **Let’s dream together**. They can select a thumbnail, use Previous/Next or keyboard arrows, return to thumbnails, and close with Escape. Only published gallery photos are shown; occasions without photos display an empty message.
 
 To remove an occasion gallery photo, choose **Delete photo** beside its thumbnail and confirm the preview. It disappears from the website gallery and active list. The shared media file and main section image stay available. Use **Show deleted photos → Restore photo** to restore the assignment as a draft, then Edit and publish when ready.
+
+### Convert a booked quotation into an invoice
+
+After marking a quotation accepted and confirming its event booking, choose **Create invoice**.
+Review the copied item descriptions, quantities and unit prices, then choose **Create draft invoice**.
+The database copies the accepted quotation's saved line items and links the draft to the same
+client and event. The total and due date use the existing billing settings; configured tax can
+make the invoice total differ from the quotation subtotal. Reopening the conversion returns the
+same invoice, rather than creating another. If the event already has a non-void invoice, review
+that invoice instead. Older quotations without itemized details cannot be converted automatically.
+Open the invoice and review or adjust it before finalizing; no message or payment is sent by conversion.
+
+Deployment requires the additive migration `018_quotation_invoice.sql` before enabling the
+feature in the app. Rehearse on an isolated database, back up the production database, apply the
+migration only with approval, and verify the app after deployment. The migration does not update
+existing invoice or quotation records. To roll back the app, revert its deployment first and retain
+the additive column/function so any created invoice references remain intact.

@@ -76,6 +76,7 @@ const schema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('schedule'), date: z.iso.date() }),
   z.object({ action: z.literal('monthly'), month: z.iso.date() }),
   z.object({ action: z.literal('finalize'), id: uuid }),
+  z.object({ action: z.literal('invoice_from_quote'), id: uuid }),
   z.object({ action: z.literal('publish'), id: uuid }),
   z.object({ action: z.literal('delete_section'), id: uuid }),
   z.object({ action: z.literal('delete_inquiry'), id: uuid }),
@@ -328,6 +329,39 @@ export async function POST(req: Request) {
         p_notes: p.notes,
         p_key: p.key,
       }));
+    if (p.action === 'invoice_from_quote') {
+      const conversion = await db.rpc('create_invoice_from_quotation', { p_id: p.id });
+      if (conversion.error) {
+        const messages: Record<string, string> = {
+          'Accepted quotation required': 'Only accepted quotations can be converted.',
+          'Confirm the event booking first':
+            'Confirm the event booking before creating its invoice.',
+          'Valid matching event required':
+            'The linked event is not confirmed or does not match the client.',
+          'Event already has an active invoice':
+            'An invoice already exists for this event. Review it in Invoices instead of billing the event again.',
+          'Itemized quotation required':
+            'This quotation has no saved line items. Review it before invoicing.',
+          'Invalid quotation lines':
+            'The saved quotation lines are invalid. Review the quotation before invoicing.',
+          'Invalid quotation total':
+            'The saved quotation total is invalid or exceeds the invoice limit.',
+        };
+        const message =
+          conversion.error.code === 'PGRST202'
+            ? 'Quotation conversion is not configured yet.'
+            : conversion.error.code === 'P0001'
+              ? messages[conversion.error.message]
+              : undefined;
+        if (message)
+          return Response.json(
+            { error: message },
+            { status: conversion.error.code === 'PGRST202' ? 503 : 400 },
+          );
+        throw conversion.error;
+      }
+      result = conversion.data;
+    }
     if (p.action === 'invoice')
       ({ data: result, error } = await db.rpc('create_direct_invoice', {
         p_customer: p.customer_id,

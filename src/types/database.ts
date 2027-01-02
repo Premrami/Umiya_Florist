@@ -632,6 +632,7 @@ export type Database = {
           customer_id: string;
           subscription_id: string | null;
           event_id: string | null;
+          quotation_id: string | null;
           period: string | null;
           status: string;
           due_date: string;
@@ -645,6 +646,7 @@ export type Database = {
           customer_id: string;
           subscription_id?: string | null;
           event_id?: string | null;
+          quotation_id?: string | null;
           period?: string | null;
           status?: string;
           due_date: string;
