@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { z } from 'zod';
 import { redirect, notFound } from 'next/navigation';
 import { authorize } from '@/lib/auth';
 import { configured } from '@/lib/supabase/server';
@@ -7,7 +8,13 @@ import { specs } from '@/lib/modules';
 import { Admin } from '@/components/admin';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Umiya Studio', robots: { index: false, follow: false } };
-export default async function Page({ params }: { params: Promise<{ module?: string[] }> }) {
+export default async function Page({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ module?: string[] }>;
+  searchParams: Promise<{ invoice?: string | string[] }>;
+}) {
   if (!configured()) redirect('/login');
   const path = (await params).module ?? ['dashboard'];
   if (path.length > 1 || !modules.includes(path[0] as (typeof modules)[number])) notFound();
@@ -28,5 +35,15 @@ export default async function Page({ params }: { params: Promise<{ module?: stri
         <Link href="/admin/dashboard">Return to dashboard</Link>
       </main>
     );
-  return <Admin key={activeModule} module={activeModule} profile={auth.profile} />;
+  const invoice =
+    activeModule === 'invoices' ? z.uuid().safeParse((await searchParams)?.invoice) : null;
+  const invoiceId = invoice?.success ? invoice.data : undefined;
+  return (
+    <Admin
+      key={activeModule + (invoiceId ?? '')}
+      module={activeModule}
+      profile={auth.profile}
+      invoiceId={invoiceId}
+    />
+  );
 }

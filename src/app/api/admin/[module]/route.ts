@@ -15,6 +15,8 @@ export async function GET(req: Request, ctx: { params: Promise<{ module: string 
     const u = new URL(req.url),
       page = Math.max(0, Number(u.searchParams.get('page') ?? 0));
     let query = db.from(spec.table).select('*', { count: 'exact' });
+    if (module === 'invoices' && u.searchParams.has('invoice'))
+      query = query.eq('id', z.uuid().parse(u.searchParams.get('invoice')));
     if (module === 'services')
       query =
         u.searchParams.get('show_deleted') === '1'

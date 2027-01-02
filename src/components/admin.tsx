@@ -137,7 +137,15 @@ function value(key: string, v: any) {
   if (key.endsWith('_id')) return String(v).slice(0, 8);
   return String(v);
 }
-export function Admin({ module, profile }: { module: string; profile: Row }) {
+export function Admin({
+  module,
+  profile,
+  invoiceId,
+}: {
+  module: string;
+  profile: Row;
+  invoiceId?: string;
+}) {
   const router = useRouter();
   const [navigating, startNavigation] = useTransition();
   const [destination, setDestination] = useState('');
@@ -150,7 +158,15 @@ export function Admin({ module, profile }: { module: string; profile: Row }) {
   const workspaceCache = useStudioDataCache();
   const [localCache] = useState<StudioCache>(() => new Map());
   const cache = workspaceCache ?? localCache;
-  const initialCacheKey = JSON.stringify([profile.id, profile.role, module, 0, '', false]);
+  const initialCacheKey = JSON.stringify([
+    profile.id,
+    profile.role,
+    module,
+    0,
+    '',
+    false,
+    ...(invoiceId ? [invoiceId] : []),
+  ]);
   const initialSnapshot = cache.get(initialCacheKey);
   const loadRequest = useRef<AbortController | null>(null);
   const [restoringPhotoId, setRestoringPhotoId] = useState<string | null>(null);
@@ -231,6 +247,7 @@ export function Admin({ module, profile }: { module: string; profile: Row }) {
     page,
     search,
     showDeletedPhotos,
+    ...(invoiceId ? [invoiceId] : []),
   ]);
   const load = useCallback(async () => {
     loadRequest.current?.abort();
@@ -247,7 +264,7 @@ export function Admin({ module, profile }: { module: string; profile: Row }) {
       const result = await api(
         summary
           ? '/api/admin/overview'
-          : `/api/admin/${module}?page=${page}&search=${encodeURIComponent(search)}${module === 'services' && showDeletedPhotos ? '&show_deleted=1' : ''}`,
+          : `/api/admin/${module}?page=${page}&search=${encodeURIComponent(search)}${module === 'services' && showDeletedPhotos ? '&show_deleted=1' : ''}${invoiceId ? '&invoice=' + encodeURIComponent(invoiceId) : ''}`,
         undefined,
         controller.signal,
       );
@@ -283,7 +300,17 @@ export function Admin({ module, profile }: { module: string; profile: Row }) {
     } finally {
       if (!controller.signal.aborted) setBusy(false);
     }
-  }, [cache, cacheKey, module, page, search, showDeletedPhotos, profile.id, profile.role]);
+  }, [
+    cache,
+    cacheKey,
+    module,
+    page,
+    search,
+    showDeletedPhotos,
+    profile.id,
+    profile.role,
+    invoiceId,
+  ]);
   useEffect(() => {
     // Debounce typed searches only; opening a tab should start immediately.
     const timer = setTimeout(() => void load(), search ? 200 : 0);
@@ -502,9 +529,14 @@ export function Admin({ module, profile }: { module: string; profile: Row }) {
       )}
       {module === 'quotations' && (
         <>
-          {row.status === 'accepted' && can(profile.role, 'operations') && (
+          {row.status === 'accepted' && !row.event_id && can(profile.role, 'operations') && (
             <button onClick={() => setAction({ name: 'booking', row })}>
               Confirm event booking
+            </button>
+          )}
+          {row.status === 'accepted' && row.event_id && can(profile.role, 'finance') && (
+            <button onClick={() => setAction({ name: 'invoice_from_quote', row })}>
+              Create invoice
             </button>
           )}
           <a href={'/api/admin/pdf?kind=quotation&id=' + row.id}>PDF</a>
@@ -952,6 +984,11 @@ export function Admin({ module, profile }: { module: string; profile: Row }) {
                     />
                   </label>
                 )}
+                {module === 'invoices' && invoiceId && (
+                  <Link href="/admin/invoices" className="admin-btn secondary">
+                    View all invoices
+                  </Link>
+                )}
                 <span>{count} records</span>
                 <div className="toolbar">
                   {module === 'deliveries' && (
@@ -1183,7 +1220,26 @@ export function Admin({ module, profile }: { module: string; profile: Row }) {
           }}
         />
       )}
-      {action && (
+      {action?.name === 'invoice_from_quote' && action.row && (
+        <QuoteInvoiceDialog
+          row={action.row}
+          clientName={
+            customers.find((c) => c.id === action.row?.customer_id)?.name ??
+            action.row.snapshot?.customer?.name ??
+            'Selected client'
+          }
+          onClose={() => setAction(null)}
+          onCreate={async () => {
+            const response = await api('/api/admin/actions', {
+              action: 'invoice_from_quote',
+              id: action.row!.id,
+            });
+            cache.clear();
+            return response.data;
+          }}
+        />
+      )}
+      {action && action.name !== 'invoice_from_quote' && (
         <ActionDialog
           action={action.name}
           row={action.row}
@@ -1395,6 +1451,111 @@ function Dialog({
       </header>
       {children}
     </dialog>
+  );
+}
+function QuoteInvoiceDialog({
+  row,
+  clientName,
+  onClose,
+  onCreate,
+}: {
+  row: Row;
+  clientName: string;
+  onClose: () => void;
+  onCreate: () => Promise<Row>;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [invoice, setInvoice] = useState<Row | null>(null);
+  const submitting = useRef(false);
+  const items: Row[] = Array.isArray(row.snapshot?.items) ? row.snapshot.items : [];
+  return (
+    <Dialog title="Create invoice from quotation" onClose={onClose}>
+      {invoice ? (
+        <>
+          <p className="admin-notice" role="status">
+            {invoice.created ? 'Draft invoice created.' : 'This quotation already has an invoice.'}
+          </p>
+          <div className="quote-invoice-summary">
+            <p>
+              Invoice #{invoice.number} · {human(String(invoice.status))}
+            </p>
+            <p>Subtotal: {inr(Number(invoice.subtotal ?? invoice.total))}</p>
+            <p>Tax: {inr(Number(invoice.tax_amount ?? 0))}</p>
+            <strong>Total: {inr(Number(invoice.total))}</strong>
+            <p>Due: {invoice.due_date}</p>
+          </div>
+          {invoice.status === 'draft' && (
+            <p className="admin-info">Review and finalize the draft in Invoices when ready.</p>
+          )}
+          <Link
+            className="admin-btn"
+            href={'/admin/invoices?invoice=' + encodeURIComponent(invoice.id)}
+          >
+            Open invoice <ArrowUpRight size={16} aria-hidden="true" />
+          </Link>
+        </>
+      ) : (
+        <>
+          <div className="quote-invoice-summary">
+            <h3>{row.name}</h3>
+            <p>
+              {clientName} · Quotation #{row.number}
+            </p>
+            <ul className="quote-invoice-items" aria-label="Quotation line items">
+              {items.map((item, index) => (
+                <li key={index}>
+                  <strong>{String(item.description ?? '')}</strong>
+                  <span>
+                    {String(item.quantity)} × {inr(Number(item.unit_price))}
+                  </span>
+                  <span>
+                    {inr(Number(item.amount ?? Number(item.quantity) * Number(item.unit_price)))}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <strong>Quotation subtotal: {inr(Number(row.total))}</strong>
+          </div>
+          <p className="admin-info">
+            Copy the accepted quotation and its booked event into a draft invoice. Tax and due date
+            follow your billing settings. No payment request or notification is sent.
+          </p>
+          {error && (
+            <p className="admin-alert" role="alert">
+              {error}
+            </p>
+          )}
+          <div className="toolbar">
+            <button className="admin-btn secondary" disabled={busy} onClick={onClose}>
+              Cancel
+            </button>
+            <button
+              className="admin-btn"
+              disabled={busy}
+              onClick={async () => {
+                if (submitting.current) return;
+                submitting.current = true;
+                setBusy(true);
+                setError('');
+                try {
+                  setInvoice(await onCreate());
+                } catch (e) {
+                  setError(
+                    e instanceof Error ? e.message : 'Could not create invoice. Please retry.',
+                  );
+                } finally {
+                  submitting.current = false;
+                  setBusy(false);
+                }
+              }}
+            >
+              {busy ? 'Preparing invoice…' : 'Create draft invoice'}
+            </button>
+          </div>
+        </>
+      )}
+    </Dialog>
   );
 }
 function FormDialog({
