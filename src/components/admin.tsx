@@ -42,6 +42,12 @@ import {
 } from 'lucide-react';
 import { modules, can, inr } from '@/lib/business';
 import { specs, type Field } from '@/lib/modules';
+import {
+  MAX_STUDIO_PAISE,
+  paiseToRupeesInput,
+  quotationTotalPaise,
+  rupeesToPaise,
+} from '@/lib/studio-money';
 import { useRouter } from 'next/navigation';
 type Row = Record<string, any>;
 const icons = [
@@ -114,6 +120,8 @@ const moneyFields = [
   'amount',
   'daily_amount',
   'unit_cost',
+  'unit_price',
+  'price',
   'agreed_amount',
   'revenue_month',
   'received_month',
@@ -1180,6 +1188,7 @@ export function Admin({ module, profile }: { module: string; profile: Row }) {
           action={action.name}
           row={action.row}
           customers={customers}
+          canSelectInvoiceEvents={can(profile.role, 'operations') && can(profile.role, 'finance')}
           onClose={() => setAction(null)}
           onSubmit={async (values) => {
             if (action.name === 'delete_decoration_photo') {
@@ -1410,6 +1419,7 @@ function FormDialog({
   const [error, setError] = useState(''),
     [busy, setBusy] = useState(false);
   const [pendingImages, setPendingImages] = useState<Record<string, boolean>>({});
+  const [selectedCustomer, setSelectedCustomer] = useState(String(initial.customer_id ?? ''));
   const imageBusy = Object.values(pendingImages).some(Boolean);
   const errorId = useId();
   async function submit(e: React.FormEvent<HTMLFormElement>) {
@@ -1418,9 +1428,13 @@ function FormDialog({
       setError('Please wait for the photo upload to finish.');
       return;
     }
+    const form = e.currentTarget;
+    if (form.querySelector('select[name="event_id"][aria-busy="true"]')) {
+      setError('Please wait for the client’s events to load.');
+      return;
+    }
     setBusy(true);
     setError('');
-    const form = e.currentTarget;
     const flat = Object.fromEntries(new FormData(form)),
       data: Row = {};
     const missingImage = fields.find(
@@ -1439,17 +1453,34 @@ function FormDialog({
       trigger?.focus();
       return;
     }
-    for (const f of fields) if (f.type === 'checkbox') flat[f.key] = flat[f.key] ? 'true' : '';
-    for (const [k, v] of Object.entries(flat)) {
-      const checkbox = fields.find((f) => f.key === k)?.type === 'checkbox';
-      const value = checkbox ? v === 'true' : v;
-      if (k.includes('.')) {
-        const [a, b] = k.split('.');
-        data[a] ??= {};
-        if (preserveEmptyNested || checkbox || v !== '') data[a][b] = value;
-      } else data[k] = value;
-    }
     try {
+      for (const f of fields) if (f.type === 'checkbox') flat[f.key] = flat[f.key] ? 'true' : '';
+      for (const [k, v] of Object.entries(flat)) {
+        const definition = fields.find((f) => f.key === k);
+        const checkbox = definition?.type === 'checkbox';
+        let value: string | File | number | boolean = checkbox ? v === 'true' : v;
+        if (definition?.type === 'money' && (v !== '' || definition.required)) {
+          try {
+            value = rupeesToPaise(
+              String(v),
+              definition.min ?? 0,
+              definition.max ?? MAX_STUDIO_PAISE,
+            );
+          } catch (error) {
+            throw Object.assign(
+              new Error(error instanceof Error ? error.message : 'Invalid amount'),
+              {
+                field: k,
+              },
+            );
+          }
+        }
+        if (k.includes('.')) {
+          const [a, b] = k.split('.');
+          data[a] ??= {};
+          if (preserveEmptyNested || checkbox || v !== '') data[a][b] = value;
+        } else data[k] = value;
+      }
       await onSave(data);
     } catch (e) {
       if (e instanceof Error && 'field' in e && typeof e.field === 'string') {
@@ -1485,6 +1516,10 @@ function FormDialog({
         {description && <p className="admin-form-guidance">{description}</p>}
         {fields.map((f) => {
           const val = f.key.split('.').reduce<any>((v, k) => v?.[k], initial) ?? '';
+          if (f.type === 'invoice_event')
+            return (
+              <InvoiceEventField key={f.key + selectedCustomer} customerId={selectedCustomer} />
+            );
           if (f.type === 'image')
             return (
               <StudioImageField
@@ -1504,7 +1539,15 @@ function FormDialog({
               {f.type === 'checkbox' ? (
                 <FormInput name={f.key} type="checkbox" defaultChecked={!!val} value="true" />
               ) : f.type === 'select' || f.type === 'customer' ? (
-                <select name={f.key} defaultValue={val} required={f.required}>
+                <select
+                  name={f.key}
+                  defaultValue={f.type === 'customer' ? undefined : val}
+                  value={f.type === 'customer' ? selectedCustomer : undefined}
+                  onChange={
+                    f.type === 'customer' ? (e) => setSelectedCustomer(e.target.value) : undefined
+                  }
+                  required={f.required}
+                >
                   <option value="">Select…</option>
                   {f.type === 'customer'
                     ? customers.map((c) => (
@@ -1520,6 +1563,18 @@ function FormDialog({
                 </select>
               ) : f.type === 'textarea' ? (
                 <textarea name={f.key} defaultValue={val} required={f.required} rows={3} />
+              ) : f.type === 'money' ? (
+                <FormInput
+                  name={f.key}
+                  type="number"
+                  inputMode="decimal"
+                  placeholder="0.00"
+                  defaultValue={paiseToRupeesInput(val)}
+                  required={f.required}
+                  step={0.01}
+                  min={(f.min ?? 0) / 100}
+                  max={(f.max ?? MAX_STUDIO_PAISE) / 100}
+                />
               ) : (
                 <FormInput
                   name={f.key}
@@ -1555,16 +1610,91 @@ function FormDialog({
     </Dialog>
   );
 }
+function InvoiceEventField({ customerId }: { customerId: string }) {
+  const [events, setEvents] = useState<{ id: string; name: string; event_date: string | null }[]>(
+    [],
+  );
+  const [state, setState] = useState<'idle' | 'loading' | 'ready' | 'error'>(
+    customerId ? 'loading' : 'idle',
+  );
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    if (!customerId) return;
+    const controller = new AbortController();
+    api(
+      '/api/admin/lookups?kind=invoice_events&id=' + encodeURIComponent(customerId),
+      undefined,
+      controller.signal,
+    )
+      .then((result) => {
+        if (controller.signal.aborted) return;
+        setEvents(result.data ?? []);
+        setState('ready');
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setState('error');
+      });
+    return () => controller.abort();
+  }, [customerId, attempt]);
+  return (
+    <div>
+      <label>
+        Event (optional)
+        <select
+          name="event_id"
+          defaultValue=""
+          disabled={state !== 'ready'}
+          aria-busy={state === 'loading'}
+        >
+          <option value="">
+            {state === 'idle'
+              ? 'Choose a client first'
+              : state === 'loading'
+                ? 'Loading events…'
+                : state === 'error'
+                  ? 'Events unavailable'
+                  : events.length
+                    ? 'No event / standalone invoice'
+                    : 'No events for this client'}
+          </option>
+          {events.map((event) => (
+            <option key={event.id} value={event.id}>
+              {event.name}
+              {event.event_date ? ' · ' + event.event_date.split('-').reverse().join('/') : ''}
+            </option>
+          ))}
+        </select>
+      </label>
+      {state === 'error' && (
+        <div role="alert">
+          Could not load events. Retry or leave this invoice unlinked.
+          <button
+            type="button"
+            className="admin-btn secondary"
+            onClick={() => {
+              setState('loading');
+              setAttempt((n) => n + 1);
+            }}
+          >
+            Retry events
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
 function ActionDialog({
   action,
   row,
   customers,
+  canSelectInvoiceEvents,
   onClose,
   onSubmit,
 }: {
   action: string;
   row?: Row;
   customers: Row[];
+  canSelectInvoiceEvents: boolean;
   onClose: () => void;
   onSubmit: (v: Row) => Promise<void>;
 }) {
@@ -1585,7 +1715,7 @@ function ActionDialog({
       { key: 'end', label: 'Pause through', type: 'date', required: true },
     ],
     payment: [
-      { key: 'amount', label: 'Amount received (paise)', type: 'number', required: true },
+      { key: 'amount', label: 'Amount received (₹)', type: 'money', required: true },
       {
         key: 'method',
         label: 'Payment method',
@@ -1616,16 +1746,18 @@ function ActionDialog({
     ],
     invoice: [
       { key: 'customer_id', label: 'Client', type: 'customer', required: true },
-      { key: 'event_id', label: 'Event UUID (optional)' },
+      canSelectInvoiceEvents
+        ? { key: 'event_id', label: 'Event (optional)', type: 'invoice_event' }
+        : { key: 'event_id', label: 'Event reference (optional)' },
       { key: 'description', label: 'Item / service description', type: 'textarea', required: true },
-      { key: 'amount', label: 'Amount (paise)', type: 'number', required: true },
+      { key: 'amount', label: 'Amount (₹)', type: 'money', required: true },
     ],
     adjust: [
       { key: 'description', label: 'Reason for adjustment', required: true },
       {
         key: 'amount',
-        label: 'Adjustment in paise (+ charge / - discount)',
-        type: 'number',
+        label: 'Adjustment (₹; + charge / - discount)',
+        type: 'money',
         min: -1e12,
         required: true,
       },
@@ -1639,10 +1771,10 @@ function ActionDialog({
         options: ['Fresh flowers', 'Labour', 'Transportation', 'Equipment', 'Other'],
         required: true,
       },
-      { key: 'amount', label: 'Amount (paise)', type: 'number', required: true },
+      { key: 'amount', label: 'Amount (₹)', type: 'money', required: true },
     ],
     credit: [
-      { key: 'amount', label: 'Credit (paise)', type: 'number', required: true },
+      { key: 'amount', label: 'Credit (₹)', type: 'money', required: true },
       { key: 'reason', label: 'Credit reason', type: 'textarea', required: true },
     ],
     invite: [
@@ -1671,11 +1803,11 @@ function ActionDialog({
     subscription_item: [
       { key: 'name', label: 'Flower item', required: true },
       { key: 'quantity', label: 'Quantity', type: 'number', required: true, min: 1, max: 10000 },
-      { key: 'amount', label: 'Unit price (paise)', type: 'number', required: true },
+      { key: 'amount', label: 'Unit price (₹)', type: 'money', required: true },
     ],
     price: [
       { key: 'date', label: 'Effective date', type: 'date', required: true },
-      { key: 'amount', label: 'Daily price (paise)', type: 'number', required: true },
+      { key: 'amount', label: 'Daily price (₹)', type: 'money', required: true },
       { key: 'reason', label: 'Reason', required: true },
     ],
     consent: [
@@ -1969,11 +2101,28 @@ function QuotationDialog({
   onClose: () => void;
   onSave: (data: Row) => Promise<void>;
 }) {
-  const [items, setItems] = useState<Row[]>(
-      row.snapshot?.items ?? [{ description: '', quantity: 1, unit_price: 0 }],
+  const [items, setItems] = useState<Row[]>(() =>
+      (row.snapshot?.items ?? [{ description: '', quantity: 1, unit_price: 0 }]).map(
+        (item: Row) => ({
+          ...item,
+          unit_price: paiseToRupeesInput(item.unit_price),
+        }),
+      ),
     ),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false);
+  const parsedItems = () =>
+    items.map((item) => ({
+      ...item,
+      quantity: Number(item.quantity),
+      unit_price: rupeesToPaise(String(item.unit_price)),
+    }));
+  let total: number | null = null;
+  try {
+    total = quotationTotalPaise(parsedItems());
+  } catch {
+    // Incomplete or invalid input is not presented as a valid quote total.
+  }
   return (
     <Dialog title="Quotation line items" onClose={onClose}>
       <form
@@ -1982,10 +2131,12 @@ function QuotationDialog({
           e.preventDefault();
           setBusy(true);
           try {
+            const lines = parsedItems();
+            quotationTotalPaise(lines);
             await onSave({
               ...Object.fromEntries(new FormData(e.currentTarget)),
               id: row.id ?? '',
-              items,
+              items: lines,
             });
           } catch (e) {
             setError(String(e));
@@ -2048,19 +2199,19 @@ function QuotationDialog({
                 />
               </label>
               <label>
-                Unit price (paise)
+                Unit price (₹)
                 <FormInput
                   aria-label={'Line ' + (i + 1) + ' unit price'}
                   type="number"
                   min={0}
-                  step={1}
+                  max={MAX_STUDIO_PAISE / 100}
+                  step={0.01}
+                  inputMode="decimal"
                   value={item.unit_price}
                   required
                   onChange={(e) =>
                     setItems(
-                      items.map((x, j) =>
-                        j === i ? { ...x, unit_price: Number(e.target.value) } : x,
-                      ),
+                      items.map((x, j) => (j === i ? { ...x, unit_price: e.target.value } : x)),
                     )
                   }
                 />
@@ -2077,14 +2228,16 @@ function QuotationDialog({
           <button
             type="button"
             className="admin-btn secondary"
-            onClick={() => setItems([...items, { description: '', quantity: 1, unit_price: 0 }])}
+            onClick={() =>
+              setItems([...items, { description: '', quantity: 1, unit_price: '0.00' }])
+            }
           >
             Add line item
           </button>
-          <p>Total: {inr(items.reduce((n, x) => n + x.quantity * x.unit_price, 0))}</p>
+          <p aria-live="polite">Total: {total == null ? '—' : inr(total)}</p>
         </div>
         {error && <p className="admin-alert">{error}</p>}
-        <button className="admin-btn" disabled={busy || items.length === 0}>
+        <button className="admin-btn" disabled={busy || items.length === 0 || total == null}>
           {busy ? 'Saving…' : 'Save quotation draft'}
         </button>
       </form>

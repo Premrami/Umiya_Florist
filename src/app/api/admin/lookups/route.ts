@@ -1,10 +1,26 @@
 import { authorize, apiError } from '@/lib/auth';
 import { can } from '@/lib/business';
+import { z } from 'zod';
 export async function GET(req: Request) {
   try {
     const { db, profile } = await authorize();
     const u = new URL(req.url),
       kind = u.searchParams.get('kind');
+    if (kind === 'invoice_events') {
+      // Do not broaden accountants' event access. Query with the signed-in user's RLS.
+      if (!can(profile.role, 'finance') || !can(profile.role, 'operations'))
+        throw new Error('FORBIDDEN');
+      const customer = z.uuid().parse(u.searchParams.get('id'));
+      const { data, error } = await db
+        .from('events')
+        .select('id,name,event_date')
+        .eq('customer_id', customer)
+        .order('event_date', { ascending: false })
+        .order('id')
+        .limit(1000);
+      if (error) throw error;
+      return Response.json({ data }, { headers: { 'Cache-Control': 'private, no-store' } });
+    }
     if (kind === 'consented') {
       if (!can(profile.role, 'marketing')) throw new Error('FORBIDDEN');
       const { data, error } = await db
